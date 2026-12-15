@@ -63,7 +63,9 @@ async function main() {
     try { await lstat(join(root, file)); optionalFiles.push(file); }
     catch (error) { if (error?.code !== "ENOENT") throw error; }
   }
-  const paths = [...core, ...optionalFiles, ...(await Promise.all(folders.map(children))).flat()].sort();
+  // The voice-over script is a personal recording aid, not part of the source package.
+  const leftOut = new Set(["docs/DEMO.md"]);
+  const paths = [...core, ...optionalFiles, ...(await Promise.all(folders.map(children))).flat()].filter((file) => !leftOut.has(file)).sort();
   const values = await localCredentialValues();
   const temporary = await mkdtemp(join(tmpdir(), "underlock-package-"));
   try {
