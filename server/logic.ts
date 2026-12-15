@@ -391,7 +391,7 @@ export async function blindSolveLogic(context:AgentContext,transport:ModelTransp
   return {solved,steps,lastViolated};
 }
 
-export type LogicCreation = {puzzle?:LogicPuzzle;board?:LogicBoard;steps:ChallengeStep[];summary:string};
+export type LogicCreation = {puzzle?:LogicPuzzle;board?:LogicBoard;steps:ChallengeStep[];summary:string;/** Server-side only: why the last draft was rejected. */findings?:string[]};
 
 export async function createLogic(context:AgentContext,difficulty:StudioDifficulty,options:{solver?:ModelTransport;excluded?:ReadonlySet<string>} = {}):Promise<LogicCreation> {
   const shape = shapeFor(difficulty);
@@ -425,5 +425,5 @@ export async function createLogic(context:AgentContext,difficulty:StudioDifficul
     }
     findings = [`A blind solver reading only the clue text could not solve it${result.lastViolated.length ? ` (its last grid broke clue${result.lastViolated.length === 1 ? '' : 's'} ${result.lastViolated.join(', ')})` : ''}. Clue wording may not match the rule, or the chain of deductions is too long or ambiguous. Make the clue text precise and the logic cleaner.`];
   }
-  return {steps,summary:'A riddle that a blind solver could crack was not produced. Try again.'};
+  return {steps,findings,summary:'A riddle that a blind solver could crack was not produced. Try again.'};
 }
