@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "A tactile 3D workshop for experimentally solving hidden-rule puzzles.",
-  "engines": { "node": ">=22.18.0" },
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
     "dev": "node client/dev.mjs",
     "prestart": "npm run build",
@@ -28,6 +30,6 @@
     "@types/react-dom": "19.2.3",
     "@types/three": "0.187.0",
     "typescript": "5.9.3",
-    "vite": "6.4.1"
+    "vite": "6.4.6"
   }
 }
