@@ -26,7 +26,7 @@ export type LogicShape = {n:number;k:number;minClues:number;maxClues:number;minK
 export function shapeFor(difficulty:StudioDifficulty):LogicShape {
   if (difficulty === 'hard') return {n:4,k:3,minClues:4,maxClues:9,minKinds:3};
   if (difficulty === 'expert') return {n:5,k:3,minClues:6,maxClues:12,minKinds:4};
-  return {n:5,k:4,minClues:8,maxClues:14,minKinds:5};
+  return {n:5,k:4,minClues:8,maxClues:16,minKinds:5};
 }
 
 const arity:Record<RuleType,number> = {same:2,differ:2,at:1,notAt:1,leftOf:2,before:2,adjacent:2,notAdjacent:2,either:3,between:3,end:1};
@@ -320,6 +320,8 @@ Writing the clues:
 
 ${RULE_DOC}
 
+Output rules: reply with the JSON object and nothing else (no markdown, no commentary, no thinking text). Write it compactly on as few lines as possible, keep each clue or statement under 22 words and the story under 45 words, so the whole reply stays well under 3500 tokens.
+
 Return JSON only (no markdown):
 {"title":"...","story":"...","axis":"house","categories":[{"name":"Owner","values":["..."]},{"name":"Drink","values":["..."]}${shape.k > 2 ? ',...' : ''}],"solution":[["value of cat1","value of cat2",...] for position 1, then position 2, ...],"clues":[{"text":"...","t":"leftOf","a":"Amber","b":"Green"},{"text":"...","t":"at","a":"Maya","pos":2},{"text":"...","t":"either","a":"Maya","b":"Tea","c":"Cats"}]}`;
 }
@@ -391,6 +393,17 @@ export async function blindSolveLogic(context:AgentContext,transport:ModelTransp
   return {solved,steps,lastViolated};
 }
 
+
+/** Parse a model reply as JSON, tolerating code fences and prose around one JSON object. */
+export function parseModelJson(raw:string):unknown {
+  const text = raw.trim();
+  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(text)?.[1];
+  for (const candidate of [fenced ?? text,text.slice(text.indexOf('{'),text.lastIndexOf('}') + 1)]) {
+    try { return JSON.parse(candidate); } catch { /* try the next candidate */ }
+  }
+  throw new Error('no JSON object');
+}
+
 export type LogicCreation = {puzzle?:LogicPuzzle;board?:LogicBoard;steps:ChallengeStep[];summary:string;/** Server-side only: why the last draft was rejected. */findings?:string[]};
 
 export async function createLogic(context:AgentContext,difficulty:StudioDifficulty,options:{solver?:ModelTransport;excluded?:ReadonlySet<string>} = {}):Promise<LogicCreation> {
@@ -400,7 +413,7 @@ export async function createLogic(context:AgentContext,difficulty:StudioDifficul
   let findings:string[] = [];
   let draft:unknown;
   let steps:ChallengeStep[] = [];
-  for (let attempt = 0;attempt < 2;attempt++) {
+  for (let attempt = 0;attempt < (difficulty === 'master' ? 3 : 2);attempt++) {
     if (context.budget.signal.aborted) break;
     const messages:ModelMessage[] = [
       {role:'system',content:designerSystem(shape,difficulty,theme)},
@@ -408,11 +421,11 @@ export async function createLogic(context:AgentContext,difficulty:StudioDifficul
     ];
     let raw = '';
     try {
-      const response = await context.pool.complete(context.transport,{messages,maxTokens:5000},context.budget);
+      const response = await context.pool.complete(context.transport,{messages,maxTokens:7000},context.budget);
       raw = (response.message.content ?? '').trim();
-      draft = JSON.parse(/^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(raw)?.[1] ?? raw);
+      draft = parseModelJson(raw);
     } catch {
-      findings = ['Output was not valid JSON. Return only one JSON object.'];
+      findings = [`Output was not valid JSON (${raw.length ? `${raw.length} characters, ${raw.trimEnd().endsWith('}') ? 'ends with a brace' : 'looks cut off'}` : 'empty reply'}). Return ONLY one complete JSON object, no commentary.`];
       continue;
     }
     const checked = checkLogicDraft(draft,shape,options.excluded);

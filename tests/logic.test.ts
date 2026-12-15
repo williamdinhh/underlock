@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Workshop} from '../server/workshop.ts';
 import {logicBank} from '../server/logic-bank.ts';
-import {checkLogicDraft,createLogic,isSolved,logicHint,publicBoard,shapeFor,solveLogic,violatedClues} from '../server/logic.ts';
+import {checkLogicDraft,createLogic,parseModelJson,isSolved,logicHint,publicBoard,shapeFor,solveLogic,violatedClues} from '../server/logic.ts';
 import type {LogicPuzzle} from '../server/logic.ts';
 import {ModelBudget,ModelPool} from '../server/model.ts';
 import type {ModelRequest,ModelResponse,ModelTransport} from '../server/model.ts';
@@ -132,4 +132,13 @@ test('practice riddles play end to end through the workshop with gated walkthrou
   assert.throws(() => workshop.guessLogic(id,'unknown-board',empty),/no longer active/);
   const next = workshop.practiceLogic(id);
   assert.notEqual(next.logic!.title,board.title);
+});
+
+test('model JSON parsing tolerates fences and surrounding prose but rejects truncated output', () => {
+  const object = {title:'T',n:[1,2]};
+  assert.deepEqual(parseModelJson(JSON.stringify(object)),object);
+  assert.deepEqual(parseModelJson('```json\n' + JSON.stringify(object) + '\n```'),object);
+  assert.deepEqual(parseModelJson('Here is the riddle:\n' + JSON.stringify(object) + '\nHope that helps!'),object);
+  assert.throws(() => parseModelJson('{"title":"cut off","n":[1,'));
+  assert.throws(() => parseModelJson(''));
 });

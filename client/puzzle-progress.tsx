@@ -3,7 +3,7 @@ import { CompletionMark } from './play-dialog.tsx';
 import { Icon } from './icons.tsx';
 import './puzzle-progress.css';
 
-export type PuzzleType = 'machine' | 'assembly' | 'code' | 'linked' | 'escape' | 'trial' | 'movement' | 'sudoku' | 'teaser' | 'logic';
+export type PuzzleType = 'machine' | 'assembly' | 'code' | 'linked' | 'escape' | 'trial' | 'movement' | 'sudoku' | 'teaser' | 'logic' | 'liars';
 
 export function CompletionNotice({ title = 'Puzzle complete!', detail, actionLabel, onAction, onDismiss, disabled = false }: {
   title?: string;
@@ -30,6 +30,7 @@ export function CompletionNotice({ title = 'Puzzle complete!', detail, actionLab
 
 const puzzleTypes: { id: PuzzleType; label: string; description: string }[] = [
   { id: 'logic', label: 'Logic riddle', description: 'Work out who is who from a set of clues.' },
+  { id: 'liars', label: 'Truth and lies', description: 'Work out who is lying.' },
   { id: 'machine', label: 'Machine', description: 'Discover how the controls work together.' },
   { id: 'assembly', label: 'Spatial assembly', description: 'Arrange pieces to satisfy the clues.' },
   { id: 'code', label: 'Code puzzle', description: 'Deduce a hidden code.' },

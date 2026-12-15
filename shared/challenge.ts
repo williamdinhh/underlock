@@ -60,6 +60,21 @@ export type LogicBoard = {
   clues:string[];
 };
 
+export type LiarsBoard = {
+  id?:string;
+  title:string;
+  story:string;
+  difficulty:StudioDifficulty;
+  people:string[];
+  truthLabel:string;
+  lieLabel:string;
+  statements:{speaker:string;text:string}[];
+};
+
+/** Player picks: states[person] = 1 truth-teller, 0 liar, -1 undecided. */
+export type LiarsStates = number[];
+export type LiarsCheck = {matched:boolean;contradicted:string[];attempts:number};
+
 /** Player grid: grid[category][position] = value index, or -1 when empty. */
 export type LogicGrid = number[][];
 export type LogicCheck = {matched:boolean;violated:number[];attempts:number};
@@ -72,6 +87,7 @@ export type CodeCreation = {
   board?:CodeBoard & {id:string};
   assembly?:AssemblyBoard;
   logic?:LogicBoard;
+  liars?:LiarsBoard;
   drift?:DriftBoard;
   readyToken?:string;
   trial?:{stage:number;total:number};

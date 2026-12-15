@@ -19,9 +19,9 @@ On a first visit, **Puzzle Start** lets you choose a puzzle type and starting di
 
 | Rank | What can open |
 | --- | --- |
-| Hard | A logic riddle, movement puzzle, spatial arrangement, or 3D machine. |
-| Expert | A logic riddle, movement puzzle, five-digit deduction board, spatial arrangement, or 3D machine. |
-| Master | A larger logic riddle, two dependent locks, or an escape route from assembly to a 3D station. |
+| Hard | A logic or truth-and-lies riddle, movement puzzle, spatial arrangement, or 3D machine. |
+| Expert | A logic or truth-and-lies riddle, movement puzzle, five-digit deduction board, spatial arrangement, or 3D machine. |
+| Master | A larger logic or truth-and-lies riddle, two dependent locks, or an escape route from assembly to a 3D station. |
 | Impossible | Three verified stations. Two linked locks, or a code board and assembly in either order, lead to a first-person exit. |
 
 The code and assembly boards have one solution and at most eight submitted guesses per station. In linked locks, the first solution supplies the digit set for the second. After a hint, the **Clue coach** can compare your code with one public clue without using a guess. Open the spoiler walkthrough when you want to see the visual deductions and solver replay. The 10–15 minute goal for Impossible applies to human solving and still needs player timing.
@@ -31,6 +31,8 @@ Generated 3D machines can use different bench constructions and control arrangem
 Select **Create a puzzle → Mini Sudoku** for three preset 4×4 grids with a unique solution each. The number pad and keyboard both work, and hints use the current grid. The completion panel shows the next action when you solve a puzzle. **Puzzle map** marks each type you have completed in the current browser tab, including across a refresh in that tab.
 
 **Logic riddle** (Create a puzzle → Logic riddle) is the "who owns the fish" family: a designer agent writes a themed story and clues, a deterministic checker proves exactly one solution and removes redundant clues, and a separate blind solver agent must crack it from the clue text alone. You fill a grid, check which clues your grid breaks, and get progressive hints. Offline, three handcrafted riddles are available.
+
+**Truth and lies** (Create a puzzle → Truth and lies) is a knights-and-knaves riddle: everyone either always tells the truth or always lies, and each person makes one statement. A designer agent writes the story and statements, a deterministic checker proves exactly one consistent assignment, and a blind solver agent must crack it from the text alone. You pick each person's type, see whose statement conflicts with your picks, and get progressive hints. Offline, three handcrafted riddles are available.
 
 **Brain teaser** accepts pasted clues and an optional private answer. **Load a machine** accepts a declarative Underlock JSON puzzle. **Design an idea** builds and blind-tests a new machine from a short brief. The Brain teaser tab also has an offline example.
 

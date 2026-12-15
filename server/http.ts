@@ -278,13 +278,31 @@ export function createHttpApp(workshop:Workshop,{dist=resolve('dist')}: {dist?:s
           fields(body,'boardId');
           return json(response,200,workshop.revealLogic(roomId(request),identifier(body.boardId)));
         }
+        if (pathname === '/api/liars-practice') {
+          fields(body);
+          return json(response,200,workshop.practiceLiars(roomId(request)));
+        }
+        if (pathname === '/api/liars-guess' || pathname === '/api/liars-hint') {
+          const hasStates = Object.hasOwn(body,'states');
+          fields(body,'boardId',...(hasStates ? ['states'] : []));
+          const {states} = body;
+          if (hasStates && (!Array.isArray(states) || states.length > 6 || states.some(v => !Number.isInteger(v)))) throw new ApiFailure(400,'Provide valid picks.');
+          if (pathname === '/api/liars-guess' && !hasStates) throw new ApiFailure(400,'Provide your picks.');
+          const boardId = identifier(body.boardId);
+          return json(response,200,pathname === '/api/liars-guess' ? workshop.guessLiars(roomId(request),boardId,states) :
+            workshop.hintLiars(roomId(request),boardId,hasStates ? states : undefined));
+        }
+        if (pathname === '/api/liars-replay') {
+          fields(body,'boardId');
+          return json(response,200,workshop.revealLiars(roomId(request),identifier(body.boardId)));
+        }
         if (pathname === '/api/next-generated' && Object.hasOwn(body,'fallback')) {
           fields(body,'fallback','difficulty');
           if (body.fallback !== true) throw new ApiFailure(400,'Choose a valid fallback option.');
           const difficulty = studioDifficulty({difficulty:body.difficulty},true);
           return json(response,200,workshop.readyBankPuzzle(roomId(request),difficulty));
         }
-        if (pathname === '/api/challenge' || pathname === '/api/code-board' || pathname === '/api/surprise' || pathname === '/api/next-generated' || pathname === '/api/assembly-board' || pathname === '/api/linked-board' || pathname === '/api/escape-board' || pathname === '/api/drift-board' || pathname === '/api/logic-board') {
+        if (pathname === '/api/challenge' || pathname === '/api/code-board' || pathname === '/api/surprise' || pathname === '/api/next-generated' || pathname === '/api/assembly-board' || pathname === '/api/linked-board' || pathname === '/api/escape-board' || pathname === '/api/drift-board' || pathname === '/api/logic-board' || pathname === '/api/liars-board') {
           const input = pathname === '/api/challenge' ? challengeInput(body) : undefined;
           if (pathname === '/api/next-generated' && !Object.hasOwn(body,'difficulty')) throw new ApiFailure(400,'Choose a puzzle difficulty.');
           const difficulty = input ? 'expert' : studioDifficulty(body,pathname === '/api/surprise' || pathname === '/api/next-generated' || pathname === '/api/drift-board');
@@ -296,7 +314,7 @@ export function createHttpApp(workshop:Workshop,{dist=resolve('dist')}: {dist?:s
             const result = input ? await workshop.challenge(roomId(request),input,controller.signal) :
               await workshop.createCode(roomId(request),controller.signal,pathname === '/api/surprise' || pathname === '/api/next-generated',difficulty,
                 pathname === '/api/assembly-board' ? 'assembly' : pathname === '/api/linked-board' ? 'linked' :
-                  pathname === '/api/escape-board' ? 'escape' : pathname === '/api/drift-board' ? 'drift' : pathname === '/api/logic-board' ? 'logic' : 'code',pathname === '/api/next-generated');
+                  pathname === '/api/escape-board' ? 'escape' : pathname === '/api/drift-board' ? 'drift' : pathname === '/api/logic-board' ? 'logic' : pathname === '/api/liars-board' ? 'liars' : 'code',pathname === '/api/next-generated');
             if (!response.destroyed) return json(response,200,result);
             return;
           } finally {

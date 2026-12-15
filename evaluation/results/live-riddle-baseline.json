@@ -1,0 +1,164 @@
+{
+ "date": "2026-12-15",
+ "task": "Invent a logic or truth-and-lies riddle with exactly one solution.",
+ "baseline": "One plain chat turn to external/opus-5-5 using the same designer instructions, with no checker, no revision and no blind solver. Each reply was then judged by the deterministic checker (every clue true in the author's solution, exactly one solution, enough variety).",
+ "underlock": "The full pipeline: designer, deterministic checker with redundant-clue pruning, blind solver agent, one revision (two for Master). Counts come from live-riddle-stress.json.",
+ "baselineResult": {
+  "attempts": 18,
+  "valid": 16,
+  "validShare": 0.89,
+  "logic": {
+   "attempts": 12,
+   "valid": 10
+  },
+  "masterLogic": {
+   "attempts": 4,
+   "valid": 2
+  },
+  "avgSeconds": 32.6,
+  "invalidReasons": [
+   "The clues allow more than one solution (for example Petra could also be in position 3; Sil",
+   "The clues allow more than one solution (for example Silas could also be in position 3; Edm"
+  ]
+ },
+ "underlockResult": {
+  "requests": 28,
+  "riddlesPublished": 21,
+  "publishedValidShare": 1.0,
+  "requestSuccessShare": 0.75,
+  "avgSecondsPerPublished": 53.3
+ },
+ "rows": [
+  {
+   "kind": "logic",
+   "diff": "hard",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 28.1
+  },
+  {
+   "kind": "logic",
+   "diff": "hard",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 30
+  },
+  {
+   "kind": "logic",
+   "diff": "hard",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 31.2
+  },
+  {
+   "kind": "logic",
+   "diff": "hard",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 45.8
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 34.7
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 40.3
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 40.5
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 37.1
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "verdict": "invalid",
+   "reason": "The clues allow more than one solution (for example Petra could also be in position 3; Sil",
+   "secs": 45
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 49.5
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "verdict": "invalid",
+   "reason": "The clues allow more than one solution (for example Silas could also be in position 3; Edm",
+   "secs": 47.7
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 40.1
+  },
+  {
+   "kind": "liars",
+   "diff": "hard",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 19.3
+  },
+  {
+   "kind": "liars",
+   "diff": "hard",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 13.7
+  },
+  {
+   "kind": "liars",
+   "diff": "expert",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 12.2
+  },
+  {
+   "kind": "liars",
+   "diff": "master",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 16.6
+  },
+  {
+   "kind": "liars",
+   "diff": "master",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 19.5
+  },
+  {
+   "kind": "liars",
+   "diff": "expert",
+   "verdict": "valid",
+   "reason": "",
+   "secs": 35.3
+  }
+ ],
+ "caveats": [
+  "Both arms used the same detailed designer prompt, so the baseline is stronger than a casual chat request.",
+  "Underlock's counts include early runs made before a JSON-parsing fix; later runs succeeded more often.",
+  "The baseline checks validity only; it does not test whether a solver can actually solve the riddle."
+ ]
+}

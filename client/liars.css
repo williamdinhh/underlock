@@ -1,0 +1,24 @@
+.liars-board { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--s24); padding: var(--s24); border: 1px solid var(--line); border-radius: var(--r-card, 16px); background: var(--paper, var(--cream)); }
+.liars-header h3 { margin: 0 0 var(--s8); }
+.liars-story { max-width: 70ch; color: var(--muted); line-height: 1.55; }
+.liars-rule { margin: var(--s8) 0 0; color: var(--muted); }
+.liars-layout { display: grid; gap: var(--s24); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .liars-layout { grid-template-columns: minmax(16rem, 1.1fr) minmax(0, 1fr); align-items: start; } }
+.liars-statements h4 { margin-block-end: var(--s8); }
+.liars-statements ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s8); }
+.liars-statements li { display: flex; gap: var(--s8); align-items: flex-start; min-height: var(--tap); padding: var(--s8) var(--s16); border: 1px solid var(--line); border-radius: var(--r-ctl, 8px); background: var(--paper, var(--cream)); line-height: 1.4; }
+.liars-statements li.broken { border-color: oklch(0.5 0.14 28); border-width: 2px; }
+.liars-number { flex: none; min-width: 1.5rem; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.liars-panel { display: grid; gap: var(--s16); min-width: 0; padding: var(--s16); border-radius: var(--r-inner, 12px); background: var(--oat); border: 1px solid var(--line); }
+.liars-people { display: grid; gap: var(--s8); grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.liars-person { display: grid; gap: var(--s4); min-width: 0; }
+.liars-name { font-size: .875rem; font-weight: 500; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.liars-person select { width: 100%; min-height: var(--tap); padding: var(--s4) var(--s8); border-radius: var(--r-ctl, 8px); border: 1px solid var(--control-line); background: var(--paper, var(--cream)); font: inherit; color: inherit; }
+.liars-person.filled select { background: var(--mist); font-weight: 600; }
+.liars-count { margin: 0; font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.liars-actions { display: flex; flex-wrap: wrap; gap: var(--s8); }
+.liars-feedback { margin: 0; min-height: 1.5em; font-weight: 500; }
+.liars-hints, .liars-steps { display: grid; gap: var(--s8); padding-left: var(--s16); }
+.liars-solution { display: grid; gap: var(--s8); grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.liars-solution div { display: grid; gap: var(--s4); padding: var(--s8) var(--s16); border-radius: var(--r-ctl, 8px); background: var(--oat); }
+@media (max-width: 600px) { .liars-board { padding: var(--s16); } }

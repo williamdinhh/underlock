@@ -1,6 +1,6 @@
 import {randomInt,randomUUID} from 'node:crypto';
 import type {Difficulty, DifficultyDirection, MechanicPreference, PuzzleProfile, QueueStatus, Snapshot} from '../shared/public.ts';
-import type {AssemblyBoard, ChallengeInput, ChallengeResult, ChallengeStep, CodeBoard, CodeCoach, CodeCreation, CodeDeduction, LogicBoard, LogicCheck, LogicGrid, StudioDifficulty} from '../shared/challenge.ts';
+import type {AssemblyBoard, ChallengeInput, ChallengeResult, ChallengeStep, CodeBoard, CodeCoach, CodeCreation, CodeDeduction, LiarsBoard, LiarsCheck, LiarsStates, LogicBoard, LogicCheck, LogicGrid, StudioDifficulty} from '../shared/challenge.ts';
 import type {Mechanic, PuzzleSpec} from './schema.ts';
 import {DIFFICULTIES} from './schema.ts';
 import {createGame, validateSpec, UnknownActionError} from './engine.ts';
@@ -21,6 +21,9 @@ import {coachCode} from './coach.ts';
 import {createLogic,isSolved,logicHint,logicSignature,publicBoard,validGrid,violatedClues} from './logic.ts';
 import type {LogicPuzzle} from './logic.ts';
 import {logicBank} from './logic-bank.ts';
+import {contradictedSpeakers,createLiars,isLiarsSolved,liarsHint,liarsPublic,liarsSignature,validStates} from './liars.ts';
+import type {LiarsPuzzle} from './liars.ts';
+import {liarsBank} from './liars-bank.ts';
 
 const BY_VARIETY:readonly [Mechanic, ...Mechanic[]] = ['hybrid','routing','sequence','balance'];
 const VARIATIONS: Record<Mechanic, readonly string[]> = {
@@ -127,6 +130,10 @@ interface Generation {
   controller:AbortController;
 }
 
+interface LiarsSession {
+  id:string;puzzle:LiarsPuzzle;board:LiarsBoard;steps:ChallengeStep[];attempts:number;hints:number;solved:boolean;readyAt:number;
+}
+
 interface LogicSession {
   id:string;puzzle:LogicPuzzle;board:LogicBoard;steps:ChallengeStep[];attempts:number;hints:number;solved:boolean;readyAt:number;
 }
@@ -180,6 +187,8 @@ interface Room {
   challengeStartedAt?:number;
   codeBoard?:CodeSession;
   logic?:LogicSession;
+  liars?:LiarsSession;
+  liarsIndex?:number;
   logicIndex?:number;
   lastCodeBoard?:CodeSession;
   assembly?:{
@@ -190,7 +199,7 @@ interface Room {
     nextStation?:CodeCreation;
   };
   experience?:Snapshot['experience'];
-  previousFormat?:{kind:'logic'|'code'|'machine'|'assembly'|'linked'|'escape'|'trial'|'drift'|'switchback'|'echo';streak:number};
+  previousFormat?:{kind:'logic'|'liars'|'code'|'machine'|'assembly'|'linked'|'escape'|'trial'|'drift'|'switchback'|'echo';streak:number};
   trial?:{pending:TrialStation[];total:number;current?:string};
   trialLayout?:TrialLayout;
   background?:{status:'generating'|'unavailable';stage:string};
@@ -334,7 +343,7 @@ export class Workshop {
   }
 
   async createCode(id:string|undefined,disconnect:AbortSignal,surprise:boolean,requestedDifficulty:StudioDifficulty|'adaptive'='expert',
-    format:'logic'|'code'|'assembly'|'linked'|'escape'|'drift'='code',nextGenerated=false):Promise<CodeCreation> {
+    format:'logic'|'liars'|'code'|'assembly'|'linked'|'escape'|'drift'='code',nextGenerated=false):Promise<CodeCreation> {
     return this.#withChallenge(id,disconnect,30,async (context,room) => {
       const difficulty = requestedDifficulty === 'adaptive' ? this.#studioDifficulty(room) : requestedDifficulty;
       const excluded = new Set([...this.#recentSignatures,...room.seen]);
@@ -360,8 +369,8 @@ export class Workshop {
         return this.#nextTrialStation(room);
       }
       const movement = ['drift','switchback','echo'] as const;
-      const variants = difficulty === 'impossible' ? ['linked'] as const : difficulty === 'master' ? ['linked','escape','logic'] as const :
-        difficulty === 'hard' ? ['logic','logic','machine','assembly','movement'] as const : ['logic','logic','code','machine','assembly','movement'] as const;
+      const variants = difficulty === 'impossible' ? ['linked'] as const : difficulty === 'master' ? ['linked','escape','logic','liars'] as const :
+        difficulty === 'hard' ? ['logic','logic','liars','machine','assembly','movement'] as const : ['logic','logic','liars','code','machine','assembly','movement'] as const;
       const previousFamily = movement.find(kind=>kind === previous?.kind) ? 'movement' : previous?.kind;
       const formats = variants.filter(kind=>kind !== previousFamily ||
         (kind !== 'movement' && !nextGenerated && (previous?.streak ?? 0) < 2));
@@ -387,6 +396,15 @@ export class Workshop {
         remember(room.seenBoards,signature);
         publish('logic');
         return this.#openLogic(room,generated.puzzle,generated.board,generated.steps,generated.summary,'generated');
+      }
+      if (kind === 'liars') {
+        const generated = await createLiars(context,difficulty,{solver:this.#options.routing?.playtestTransport,excluded:new Set([...excluded,...room.seenBoards])});
+        if (!generated.puzzle || !generated.board || context.budget.signal.aborted) return {status:'unsolved',steps:[],summary:generated.summary};
+        const signature = liarsSignature(generated.puzzle);
+        if (room.seenBoards.has(signature)) return {status:'unsolved',steps:[],summary:'This riddle repeated a recent puzzle. Try generating another.'};
+        remember(room.seenBoards,signature);
+        publish('liars');
+        return this.#openLiars(room,generated.puzzle,generated.board,generated.steps,generated.summary,'generated');
       }
       if (kind === 'assembly' || kind === 'escape') {
         let generated:Awaited<ReturnType<typeof createEscape>> =
@@ -644,6 +662,58 @@ export class Workshop {
     return {steps:game.steps,grid:game.puzzle.solution};
   }
 
+  #openLiars(room:Room,puzzle:LiarsPuzzle,board:LiarsBoard,steps:ChallengeStep[],summary:string,source:'generated'|'bank'):CodeCreation {
+    const id = randomUUID();
+    const ready = {...board,id};
+    room.trial = undefined;
+    room.liars = {id,puzzle,board:ready,steps,attempts:0,hints:0,solved:false,readyAt:this.#time()};
+    return {status:'verified',summary,steps:[],liars:ready,...(source === 'bank' ? {source:'bank' as const} : {})};
+  }
+
+  /** Offline practice truth/liar riddle from the handcrafted bank (no model call). */
+  practiceLiars(id:string|undefined):CodeCreation {
+    const room = this.#room(id);
+    if (room.challengeJob) throw new ApiFailure(409,'An agent is already trying a challenge.');
+    const index = room.liarsIndex ?? 0;
+    room.liarsIndex = index + 1;
+    const entry = liarsBank[index % liarsBank.length]!;
+    return this.#openLiars(room,entry.puzzle,liarsPublic(entry.puzzle,entry.difficulty),[],'A checked practice riddle from the workshop bank.','bank');
+  }
+
+  #activeLiars(id:string|undefined,boardId:string):LiarsSession {
+    const game = this.#room(id).liars;
+    if (!game || game.id !== boardId) throw new ApiFailure(404,'That riddle is no longer active.');
+    return game;
+  }
+
+  guessLiars(id:string|undefined,boardId:string,states:unknown):LiarsCheck {
+    const room = this.#room(id);
+    const game = this.#activeLiars(id,boardId);
+    if (!validStates(game.puzzle,states,false)) throw new ApiFailure(400,'Pick truth, lie or undecided for every person.');
+    const picks:LiarsStates = states;
+    if (!game.solved) {
+      game.attempts++;
+      if (validStates(game.puzzle,picks,true) && isLiarsSolved(game.puzzle,picks)) {
+        game.solved = true;
+        this.#recordBoardPerformance(room,game.attempts,game.hints,game.readyAt,game.board.difficulty === 'hard' ? 240_000 : 360_000);
+      }
+    }
+    return {matched:game.solved,contradicted:game.solved ? [] : contradictedSpeakers(game.puzzle,picks),attempts:game.attempts};
+  }
+
+  hintLiars(id:string|undefined,boardId:string,states?:unknown):{text:string;used:number} {
+    const game = this.#activeLiars(id,boardId);
+    if (states !== undefined && !validStates(game.puzzle,states,false)) throw new ApiFailure(400,'Pick truth, lie or undecided for every person.');
+    game.hints = Math.min(game.hints + 1,3);
+    return {text:liarsHint(game.puzzle,states as LiarsStates|undefined,game.hints),used:game.hints};
+  }
+
+  revealLiars(id:string|undefined,boardId:string):{steps:ChallengeStep[];states:LiarsStates} {
+    const game = this.#activeLiars(id,boardId);
+    if (!game.hints && !game.solved) throw new ApiFailure(409,'Try a hint before opening the walkthrough.');
+    return {steps:game.steps,states:game.puzzle.solution.map(truth => truth ? 1 : 0)};
+  }
+
   #stageChallenge(room:Room,spec:PuzzleSpec,actions:number,experience?:Snapshot['experience']):string {
     const checked = verifyStarter(spec);
     const token = randomUUID();
@@ -668,7 +738,7 @@ export class Workshop {
     }
     const job = new AbortController();
     const signal = AbortSignal.any([job.signal,disconnect]);
-    const budget = new ModelBudget({maxCalls,timeoutMs:this.#options.jobTimeoutMs ?? 120_000,signal});
+    const budget = new ModelBudget({maxCalls,timeoutMs:this.#options.jobTimeoutMs ?? 150_000,signal});
     room.challengeStartedAt = time;
     room.challengeJob = job;
     try {

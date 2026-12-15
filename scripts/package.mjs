@@ -20,6 +20,7 @@ const optional = [
   "evaluation/results/live-hybrid-stronger.json", "evaluation/results/live-hybrid-release.json",
   "evaluation/results/live-hybrid-current.json", "evaluation/results/live-hybrid-review-fixes.json",
   "evaluation/results/live-paired.json", "evaluation/results/live-rubric.json",
+  "evaluation/results/live-riddle-stress.json", "evaluation/results/live-riddle-baseline.json",
 ];
 const folders = ["client", "public", "server", "shared", "tests", "scripts", "docs"];
 const source = /\.(?:ts|tsx|js|mjs|cjs|css|html|svg|json|md|png|webp|woff2)$/;

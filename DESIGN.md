@@ -2,11 +2,11 @@
 
 ## Source of truth
 
-**Active — 2026-12-15.** Underlock’s product and visual contract. The game opens on the current puzzle. The workshop uses a shared cream and slate palette, with depth and fine texture concentrated in the playable surfaces. References [project plan](AGENTS.md), [course handout](ASSIGNMENT.md), and [browser tests](tests/ui.workshop.spec.ts). Values marked *proposed* are new and not yet built or tested.
+**Active — 2026-12-15.** Underlock’s product and visual contract. The game opens on the current puzzle. The workshop uses a shared cream and slate palette on flat surfaces: depth comes from 1px borders, and only the 3D stage carries a faint engineering grid. References [project plan](AGENTS.md), [course handout](ASSIGNMENT.md), and [browser tests](tests/ui.workshop.spec.ts). Values marked *proposed* are new and not yet built or tested.
 
 ## Brand
 
-**Underlock · Puzzle Workshop.** A quiet tabletop workshop: warm paper, ceramic and slate-blue enamel, with restrained gold. Warm, precise, and curious rather than arcade-like. The name and the current machine explain what the screen is; status labels report actual events.
+**Underlock · Puzzle Workshop.** A quiet tabletop workshop: warm paper and slate-blue enamel, with restrained gold. Flat, minimal and precise rather than arcade-like or decorative; the 3D machine is the only rich object on the page. The name and the current machine explain what the screen is; status labels report actual events.
 
 ## Product goals
 
@@ -27,17 +27,17 @@ A new player needs a clear objective and an obvious experiment. A repeat player 
 
 ## Information architecture
 
-The largest surface is the workbench. A labeled Objective strip sits above a dedicated feedback row for the first experiment, latest response, and changed readings. The separate responsive 3D area stays clear of the feedback card as its text wraps. Native controls sit immediately below, with detailed history and exact signal states in Journal. Settings contains camera, sound, and generation preferences. New puzzle requests a verified replacement and reports generation in place. Puzzle Start opens as a dialog on the first visit and whenever the player chooses Find my puzzle. It uses a favorite and a starting challenge level. Later recommendations use actual play. Puzzle map opens a tab-scoped record of completed formats. Fullscreen keeps the objective, response, and controls together.
+The largest surface is the workbench. An Objective strip (its label visually hidden) sits above a dedicated feedback row for the first experiment, latest response, and changed readings. The separate responsive 3D area stays clear of the feedback card as its text wraps. Native controls sit immediately below, with detailed history and exact signal states in Journal. Settings contains camera, sound, and generation preferences. New puzzle requests a verified replacement and reports generation in place. Puzzle Start opens as a dialog on the first visit and whenever the player chooses Find my puzzle. It uses a favorite and a starting challenge level. Later recommendations use actual play. Puzzle map opens a tab-scoped record of completed formats. Fullscreen keeps the objective, response, and controls together.
 
 ## Page structure
 
-One main container aligns the masthead, objective, game surface, and controls. The objective and live feedback lead into the machine. Each alternate puzzle uses the same outer edges and places its own board, clues, and controls within them. Draw depth with a subtle rim, inset texture, and material highlights on the playable surface. Use space and a quiet rule for explanatory sections.
+One main container aligns the masthead, objective, game surface, and controls. The objective and live feedback lead into the machine. Each alternate puzzle uses the same outer edges and places its own board, clues, and controls within them. Draw depth with 1px borders only, no gradients, texture or highlights. The Objective is one plain sentence whose label is visually hidden (still in the accessibility tree) because the sentence explains itself. Use space and a quiet rule for explanatory sections.
 
 ```
 ┌──────────────────────────────────────────────┐
 │ MASTHEAD (deep)  Underlock     Journal  Settings  [Next puzzle] │  64px
 ├──────────────────────────────────────────────┤
-│ OBJECTIVE        one plain sentence              difficulty     │  24px gap below
+│ one plain sentence (Objective label hidden)  difficulty (muted) │  24px gap below
 │ ─────────────────────────────────────────────                   │
 │ FEEDBACK ROW     first experiment │ latest response │ changed   │
 ├──────────────────────────────────────────────┤
@@ -58,7 +58,7 @@ One main container aligns the masthead, objective, game surface, and controls. T
 - **Stage:** the largest single block, with at least 24px clear space from the feedback row at every width. Desktop bounds the canvas to `clamp(304px, 46dvh, 560px)`. Tablet and phone use width-responsive bounds. The first experiment remains in the feedback row, so it is available above the canvas.
 - **Controls and observation are one unit:** keep them in a single group with 8px internal gaps and 24px above and below, so cause and effect read together.
 - **Part signals sit on the same grid:** one ruled list, name left, state and value right, aligned to the container edges.
-- **One idea per section:** each section has one label (mono, small caps feel, 14px) and one job. If a section needs a second heading, split it or cut it.
+- **One idea per section:** each section has one label (system sans, 14px, sentence case, muted) and one job. If a section needs a second heading, split it or cut it.
 - **No decorative panels:** a section earns a surface fill (oat or mist) only when it holds an interaction or the latest observation. Everything else sits on cream with a divider.
 
 ## Design principles
@@ -84,14 +84,14 @@ Colors are authored in OKLCH in the [shared stylesheet](client/styles.css). The 
 | Mist | `oklch(0.900 0.020 241)` | Soft stage and observation fills |
 | Gold | `oklch(0.821 0.113 83)` | Main action and selected state only; use ink on top |
 
-Aim for about 70% cream/oat, 20% structural blue and mist, and under 10% gold. No pure white, black, red, gold text on cream, small blue text on oat, or small gold text on deep. Standard dividers use `rgb(59 48 42 / 0.12)`; interactive outlines use a stronger alpha tint of deep. Keep texture quiet (a pale engineering grid on the workbench). Use surface lightness to establish depth. A soft ink shadow is reserved for the out-of-flow alert; the physical model has one feathered contact shadow. Where decorated corners are nested, reduce the inner radius by its inset rather than using equal radii.
+Aim for about 70% cream/oat, 20% structural blue and mist, and under 10% gold. No pure white, black, red, gold text on cream, small blue text on oat, or small gold text on deep. Standard dividers use `rgb(59 48 42 / 0.12)`; interactive outlines use a stronger alpha tint of deep. Keep texture to the pale engineering grid on the 3D stage. Use borders and surface lightness to establish depth. A soft ink shadow is reserved for dialogs and the out-of-flow alert; the physical model has one feathered contact shadow. Where decorated corners are nested, reduce the inner radius by its inset rather than using equal radii.
 
-- **Type:** Georgia display heading, system sans for prose and controls, system mono for compact labels and counters. Body and controls use 16px or more at about 1.55 line-height; limit long prose to around 70 characters when room permits. Use regular and semibold weights without decorative italics. Pictograms use one simple stroke weight.
-- **Type scale:** machine, assembly, and code titles use 40/48 desktop and about 28/36 on phones; Objective sentence 20/30; body and controls 16/25; mono labels and counters 14/20. Four sizes only. Hierarchy comes from size, weight, and position, not extra colors.
+- **Type:** one system sans family everywhere (`ui-sans-serif, system-ui, -apple-system, Segoe UI`). No serif display face and no mono small-caps labels; counters use tabular figures. Body and controls use 16px at about 1.55 line-height; limit long prose to around 70 characters when room permits. Weights 400, 500 and 600 only, tight negative tracking on h1 only, no decorative italics. Pictograms use one simple stroke weight.
+- **Type scale:** machine, assembly, and code titles use 40/48 desktop and about 28/36 on phones; Objective sentence 20/30; body and controls 16/25; labels and counters 14/20 in sentence case, muted. Four sizes only. Hierarchy comes from size, weight, and position, not extra colors.
 - **Spacing:** 4, 8, 16, 24, 32, 48, 64, and 96px. Target dimensions and rendered 3D geometry are not spacing increments.
-- **Spacing rhythm (*proposed*):** 8px between a label and its content, 16px between items in a group, 24px between groups, 48px between sections on desktop and 32px on phone. Larger gaps always mean a bigger conceptual break.
-- **Surfaces and depth:** cream is the page, oat is a raised control or panel, and mist is the base of the workbench. The workbench frame and puzzle boards use shallow material gradients, fine ruled texture, and restrained inset shadows. Clues and status stay visually quieter than the active board.
-- **Motion:** The workbench reveals each new puzzle with a short mask. Move digits roll on confirmed actions, and a ready puzzle gets one sweep on its button. Completion draws a check and briefly scatters square particles. True 3D pointer tilt stays subtle, and Inspect parts spreads the components for a clearer view. These effects preserve hit testing and disable motion when the player requests reduced motion. Synthesized sound is opt-in.
+- **Spacing rhythm:** 8px between a label and its content, 16px between items in a group, 24px between groups, 48px between sections on desktop and 32px on phone. Larger gaps always mean a bigger conceptual break.
+- **Surfaces and depth:** cream is the page, oat is a raised control or panel, and mist is the base of the workbench. Surfaces are flat: 1px borders (divider `rgb(59 48 42 / 0.12)`, interactive outline deep at about 45% alpha), no gradients, grain, glows, blur, text-shadow or inner highlights. Only the 3D stage keeps a faint engineering grid over the mist fill. One soft shadow is allowed on dialogs. Radii: 16px cards, dialogs and stage; 12px inner panels; 8px controls and chips; nested radius is outer minus padding. Clues and status stay visually quieter than the active board.
+- **Motion:** The workbench reveals each new puzzle with a short mask. Move digits roll on confirmed actions, and Completion draws a check and briefly scatters square particles. True 3D pointer tilt stays subtle, and Inspect parts spreads the components for a clearer view. These effects preserve hit testing and disable motion when the player requests reduced motion. Synthesized sound is opt-in.
 
 ## Motion rules
 
@@ -108,11 +108,12 @@ A short set that matters most. Each effect answers what changed, where it went, 
 - Wrap hover effects in `@media (hover: hover) and (pointer: fine)`.
 - Use `will-change: transform` only on the element that is animating, only while it animates.
 
-**Effects in play:** new-puzzle mask reveal, odometer move digits, ready-button light sweep, completion line-draw check with square particles, subtle 3D tilt, Inspect parts exploded view, toast open and close. Candidates, in order: status text swaps (queued, preparing, ready), skeleton loader that names what is loading, error shake paired with text. Skip the arcade effects: liquid, gooey, glitch, venom button, spiral gallery, dither.
+**Effects in play:** new-puzzle mask reveal, odometer move digits, completion line-draw check with square particles, subtle 3D tilt, Inspect parts exploded view, toast open and close. Candidates, in order: status text swaps (queued, preparing, ready), skeleton loader that names what is loading, error shake paired with text. Skip the arcade effects: liquid, gooey, glitch, venom button, spiral gallery, dither.
 
 ## Components
 
-- **Masthead and objective:** cream on deep in the masthead, gold for the primary action, dark regular-weight display title, and a plain-language objective. Actual difficulty stays separate from next difficulty.
+- **Masthead and objective:** a flat deep fill 64px tall with cream text and equal padding around the gold primary action, a semibold sans page title, and a plain-language objective. Difficulty is plain muted text beside the title. Actual difficulty stays separate from next difficulty. The status label is visually hidden.
+- **Navigation and forms:** 44px text buttons with 8px radius (Create a puzzle is outlined); flat underline tabs in Studio; 1px bordered 44px fields; cards are paper with a 1px border and a deep border on hover (hover-capable pointers only). Gold marks only the primary action and the selected control.
 - **Workbench:** a pale field framing the blue and cream machine at a fixed three-quarter angle. Engraved and raised marks help identify similar parts; labels and the native controls provide names. Gold highlighting is reserved for a selected part, not hover or energized parts.
 - **Walkthrough:** an optional practice gate exercises the same 3D renderer, response popup, hints, reset, and journal. Its controls demonstrate cause and effect without touching the active round. Reduced motion preserves the clues and controls.
 - **Controls and observation:** native controls with a visible focus ring and at least 44px targets. Reset and Hint remain nearby. The authoritative observation and move count sit together above the 3D stage; a solve uses text and a check mark.
@@ -168,9 +169,9 @@ Six ideas that shape the page, each tied to something Underlock already does.
 
 ## Implementation constraints
 
-React owns the accessible controls, dialogs, and server snapshots. A direct Three.js renderer owns hit-testing, projected labels, the tabletop and first-person cameras, and demand-only frames. The Web Audio cues use generated oscillators. Shared CSS links from the HTML entry so the no-script guide is styled. Use CSS Color 4 gradients with `in oklch` and dynamic viewport units for viewport-relative height. Node serves the built assets. Test via `npm run check`, `npm run build`, and `npm run test:e2e`.
+React owns the accessible controls, dialogs, and server snapshots. A direct Three.js renderer owns hit-testing, projected labels, the tabletop and first-person cameras, and demand-only frames. The Web Audio cues use generated oscillators. Shared CSS links from the HTML entry so the no-script guide is styled. Use dynamic viewport units for viewport-relative height. Node serves the built assets. Test via `npm run check`, `npm run build`, and `npm run test:e2e`.
 
-**Verified for the warm theme:** typecheck and production build, 40 Node tests, and 11 Chromium tests. The browser checks cover the authored OKLCH contrast pairs, visible focus and 44px targets at phone widths, reduced motion, the styled no-script guide, actual pointer and touch play on both seed mechanics, and equivalent exact readings with WebGL disabled.
+**Redesigned flat 2026-12-15 per owner feedback.** **Verified for the warm theme:** typecheck and production build, 40 Node tests, and 11 Chromium tests. The browser checks cover the authored OKLCH contrast pairs, visible focus and 44px targets at phone widths, reduced motion, the styled no-script guide, actual pointer and touch play on both seed mechanics, and equivalent exact readings with WebGL disabled.
 
 **Verification scope:** the browser suite covers responsive framing, feedback clearance, touch and keyboard play, reduced motion, and the Puzzle Start dialog. Check the deployed share preview when a public URL is available.
 

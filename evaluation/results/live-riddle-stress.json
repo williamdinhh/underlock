@@ -1,0 +1,307 @@
+{
+ "date": "2026-12-15",
+ "what": "Live generation stress test of logic and truth-and-lies riddles. Every published puzzle was independently re-verified (exactly one solution; for logic riddles also that every clue is necessary).",
+ "models": {
+  "designer": "external/opus-5-5",
+  "blindSolver": "external/sonnet-5-5"
+ },
+ "totalAttempts": 28,
+ "verifiedAttempts": 21,
+ "totalCostUsd": 4.35,
+ "runs": [
+  {
+   "run": "A",
+   "note": "First live run. Designer external/opus-5-5, blind solver external/sonnet-5-5. Three of four failures were 'not valid JSON' replies; this exposed a parser that did not tolerate surrounding text or an output cap that was too low for larger boards.",
+   "rows": [
+    {
+     "kind": "logic",
+     "diff": "hard",
+     "ok": true,
+     "secs": 38.5,
+     "cost": 0.092,
+     "verified": "unique=true minimal=true clues=8",
+     "title": "Pressure Drop at Bathys-4"
+    },
+    {
+     "kind": "logic",
+     "diff": "hard",
+     "ok": true,
+     "secs": 89.1,
+     "cost": 0.219,
+     "verified": "unique=true minimal=true clues=9",
+     "title": "Pressure Drop at Hadal Ring"
+    },
+    {
+     "kind": "logic",
+     "diff": "expert",
+     "ok": true,
+     "secs": 45.8,
+     "cost": 0.111,
+     "verified": "unique=true minimal=true clues=11",
+     "title": "The Rooftop Planter Feud"
+    },
+    {
+     "kind": "logic",
+     "diff": "hard",
+     "ok": false,
+     "secs": 105.8,
+     "cost": 0.208,
+     "verified": "n/a",
+     "findings": [
+      "Output was not valid JSON. Return only one JSON object."
+     ]
+    },
+    {
+     "kind": "logic",
+     "diff": "expert",
+     "ok": false,
+     "secs": 86,
+     "cost": 0.211,
+     "verified": "n/a",
+     "findings": [
+      "The clues allow more than one solution (for example Lev could also be in position 3; Priya could also be in position 4; Odile could also be in position 5; Hattie could also be in position 1). Add clues that rule that out."
+     ]
+    },
+    {
+     "kind": "logic",
+     "diff": "expert",
+     "ok": false,
+     "secs": 94.2,
+     "cost": 0.23,
+     "verified": "n/a",
+     "findings": [
+      "Output was not valid JSON. Return only one JSON object."
+     ]
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 45.8,
+     "cost": 0.11,
+     "verified": "unique=true minimal=true clues=14",
+     "title": "The Night the Mummy Hissed"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": false,
+     "secs": 97.5,
+     "cost": 0.23,
+     "verified": "n/a",
+     "findings": [
+      "Output was not valid JSON. Return only one JSON object."
+     ]
+    },
+    {
+     "kind": "liars",
+     "diff": "hard",
+     "ok": true,
+     "secs": 22.9,
+     "cost": 0.048,
+     "verified": "unique=true people=4 statements=4",
+     "title": "The Bell-Tower Riddle"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 95,
+     "cost": 0.236,
+     "verified": "unique=true minimal=true clues=14",
+     "title": "The Secret Feed of Planter Row"
+    },
+    {
+     "kind": "liars",
+     "diff": "hard",
+     "ok": true,
+     "secs": 13.7,
+     "cost": 0.033,
+     "verified": "unique=true people=4 statements=4",
+     "title": "The Rain-Soaked Lineup"
+    },
+    {
+     "kind": "liars",
+     "diff": "expert",
+     "ok": true,
+     "secs": 21.6,
+     "cost": 0.049,
+     "verified": "unique=true people=5 statements=5",
+     "title": "Diagnostics on Deck Seven"
+    },
+    {
+     "kind": "liars",
+     "diff": "expert",
+     "ok": true,
+     "secs": 18.9,
+     "cost": 0.043,
+     "verified": "unique=true people=5 statements=5",
+     "title": "The Five at the Cloud Gate"
+    },
+    {
+     "kind": "liars",
+     "diff": "master",
+     "ok": true,
+     "secs": 19.1,
+     "cost": 0.043,
+     "verified": "unique=true people=6 statements=6",
+     "title": "The Barnacle & Bottle Reckoning"
+    },
+    {
+     "kind": "liars",
+     "diff": "master",
+     "ok": true,
+     "secs": 28.9,
+     "cost": 0.066,
+     "verified": "unique=true people=6 statements=6",
+     "title": "The Midnight Roll-Call at Gloamspire"
+    }
+   ]
+  },
+  {
+   "run": "B",
+   "note": "After adding a tolerant JSON parser and compact-output instruction. Logic riddles only.",
+   "rows": [
+    {
+     "kind": "logic",
+     "diff": "hard",
+     "ok": true,
+     "secs": 59,
+     "cost": 0.128,
+     "verified": "unique=true minimal=true clues=8",
+     "title": "The Locker Room Job"
+    },
+    {
+     "kind": "logic",
+     "diff": "hard",
+     "ok": true,
+     "secs": 62.3,
+     "cost": 0.156,
+     "verified": "unique=true minimal=true clues=6",
+     "title": "The Midnight Snack Express"
+    },
+    {
+     "kind": "logic",
+     "diff": "hard",
+     "ok": true,
+     "secs": 37.1,
+     "cost": 0.086,
+     "verified": "unique=true minimal=true clues=9",
+     "title": "The 7:42 Sleeper Snack Standoff"
+    },
+    {
+     "kind": "logic",
+     "diff": "expert",
+     "ok": true,
+     "secs": 45.9,
+     "cost": 0.111,
+     "verified": "unique=true minimal=true clues=11",
+     "title": "Trailer Trouble on the Set of 'Moby Duck'"
+    },
+    {
+     "kind": "logic",
+     "diff": "expert",
+     "ok": true,
+     "secs": 57.9,
+     "cost": 0.135,
+     "verified": "unique=true minimal=true clues=12",
+     "title": "The Thirteenth Chime of Escapement Lane"
+    },
+    {
+     "kind": "logic",
+     "diff": "expert",
+     "ok": true,
+     "secs": 95.2,
+     "cost": 0.235,
+     "verified": "unique=true minimal=true clues=12",
+     "title": "The Cushion Quarrel at the Drowsy Kettle"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": false,
+     "secs": 90.8,
+     "cost": 0.235,
+     "verified": "n/a",
+     "findings": [
+      "Output was not valid JSON (empty reply). Return ONLY one complete JSON object, no commentary."
+     ]
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": false,
+     "secs": 80,
+     "cost": 0.194,
+     "verified": "n/a",
+     "findings": [
+      "The clues allow more than one solution (for example Ada could also be in position 3; Cleo could also be in position 2; Dov could also be in position 1; Esme could also be in position 4). Add clues that rule that out."
+     ]
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 105,
+     "cost": 0.25,
+     "verified": "unique=true minimal=true clues=14",
+     "title": "Rumble on Grease Lane"
+    }
+   ]
+  },
+  {
+   "run": "C",
+   "note": "After raising the per-call output cap to 7000 tokens and allowing a third design attempt for Master. Master logic riddles only. The one failure needed 15 clues against a cap of 14, which was then relaxed to 16.",
+   "rows": [
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 43.4,
+     "cost": 0.103,
+     "verified": "unique=true minimal=true clues=14",
+     "title": "The Night of the Five Galleries"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 61.6,
+     "cost": 0.141,
+     "verified": "unique=true minimal=true clues=14",
+     "title": "The Ductwork Five"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 112.5,
+     "cost": 0.272,
+     "verified": "unique=true minimal=true clues=13",
+     "title": "The Misplaced Belongings of Marginalia Books"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": false,
+     "secs": 144.8,
+     "cost": 0.372,
+     "verified": "n/a",
+     "findings": [
+      "15 clues are all necessary, which is too many to be fun. Aim for at most 14."
+     ]
+    }
+   ]
+  }
+ ],
+ "byKind": {
+  "logic": {
+   "attempts": 22,
+   "verified": 15
+  },
+  "liars": {
+   "attempts": 6,
+   "verified": 6
+  }
+ }
+}

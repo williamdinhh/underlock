@@ -54,8 +54,8 @@ graph TD
 ## Endpoints (all in `server/http.ts`)
 - State: `GET /api/state`, `POST /api/session`.
 - Commands: `/api/action|open|difficulty|mechanic|calibrate|reset|hint|prepare|retry`.
-- Boards: `/api/code-guess|code-coach|code-replay|code-hint`, `/api/assembly-guess|assembly-hint|assembly-replay`, `/api/logic-guess|logic-hint|logic-replay|logic-practice`.
-- Creation: `/api/challenge|code-board|assembly-board|linked-board|escape-board|drift-board|logic-board|surprise|next-generated`.
+- Boards: `/api/code-guess|code-coach|code-replay|code-hint`, `/api/assembly-guess|assembly-hint|assembly-replay`, `/api/logic-guess|logic-hint|logic-replay|logic-practice`, `/api/liars-guess|liars-hint|liars-replay|liars-practice`.
+- Creation: `/api/challenge|code-board|assembly-board|linked-board|escape-board|drift-board|logic-board|liars-board|surprise|next-generated`.
 
 ## Invariants (break these and tests/rubric claims fail)
 1. Answers, specs, solution paths never leave `server/` (only `Snapshot`/board public fields). Tests inject sentinels to check this.
@@ -69,8 +69,9 @@ graph TD
 - Entry: `server/start.ts` (env, lease, builds `Workshop`, listens on `PORT` default 4173). Client entry: `client/main.tsx`, `index.html`.
 - Schemas: `server/schema.ts` (PuzzleSpec, LIMITS, DESIGNER_SCHEMA), `shared/public.ts`, `shared/challenge.ts`.
 - Config: `.env` (see `.env.example`), `vite.config.ts`, `playwright.config.ts` (port 4188), `tsconfig.json`.
-- Agent roles/routing: `server/agents.ts` (design, playtest, runCandidate), `server/model.ts` (`configuredModelRouting`). Defaults: designer/primary `external/opus-5-5`, blind solver `external/sonnet-5-5` (override via `LITELLM_MODEL`, `LITELLM_PLAYTEST_MODEL`, `LITELLM_COMPLEX_MODEL`). Job timeout 120 s; client attempt timeout 115 s.
+- Agent roles/routing: `server/agents.ts` (design, playtest, runCandidate), `server/model.ts` (`configuredModelRouting`). Defaults: designer/primary `external/opus-5-5`, blind solver `external/sonnet-5-5` (override via `LITELLM_MODEL`, `LITELLM_PLAYTEST_MODEL`, `LITELLM_COMPLEX_MODEL`). Job timeout 150 s; client attempt timeout 115 s.
 - Logic riddles: `server/logic.ts` (rule types, `solveLogic`, `checkLogicDraft`, `createLogic`, hints), `client/logic.tsx` + `logic.css`, tests `tests/logic.test.ts`, `tests/ui.logic.spec.ts`.
+- Truth and lies (knights/knaves): `server/liars.ts` (rules, `solveLiars`, `checkLiarsDraft`, `createLiars`, hints), `server/liars-bank.ts` offline riddles, `client/liars.tsx` + `liars.css`, tests `tests/liars.test.ts`, `tests/ui.liars.spec.ts`.
 - Theme: `client/theme.css` (imported last in `client/main.tsx`) owns depth tokens and the shared skin.
 - 3D: `client/bench.tsx` (lazy), `client/machine.ts` (three.js scene), `client/bench-fallback.tsx`.
 

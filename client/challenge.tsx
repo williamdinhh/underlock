@@ -4,6 +4,7 @@ import {driftLevels,driftPractice} from '../shared/drift.ts';
 import {DriftCourier} from './drift.tsx';
 import {NumberGrid} from './number-grid.tsx';
 import {LogicRiddle} from './logic.tsx';
+import {LiarsRiddle} from './liars.tsx';
 import {CompletionNotice,type PuzzleType} from './puzzle-progress.tsx';
 import './challenge.css';
 import './assembly.css';
@@ -152,7 +153,7 @@ export function ChallengeBoard({ live, onPlay, onReconnect, workspace, onWorkspa
   const nextPractice = useRef(0);
   const playable = useRef<HTMLDivElement>(null);
   const movementKey = creation?.drift && `${creation.drift.variant ?? 'glide'}:${creation.drift.rows.join('|')}`;
-  const activeBoardId = numberGrid ? 'number-grid' : creation?.board?.id ?? creation?.assembly?.id ?? creation?.logic?.id ?? movementKey ?? creation?.readyToken;
+  const activeBoardId = numberGrid ? 'number-grid' : creation?.board?.id ?? creation?.assembly?.id ?? creation?.logic?.id ?? creation?.liars?.id ?? movementKey ?? creation?.readyToken;
   useEffect(() => {
     if (workspace === 'puzzle' && activeBoardId) playable.current?.querySelector<HTMLElement>('h1, button')?.focus();
   },[workspace,activeBoardId]);
@@ -258,15 +259,15 @@ export function ChallengeBoard({ live, onPlay, onReconnect, workspace, onWorkspa
     if (next.readyToken && !next.trial) {
       if (!await onPlay(next.readyToken)) throw new Error('Could not open the verified machine.');
       onWorkspace('machine');
-    } else if (next.board || next.assembly || next.logic || next.drift || next.readyToken) {
+    } else if (next.board || next.assembly || next.logic || next.liars || next.drift || next.readyToken) {
       openNextStation(next);
       onWorkspace('puzzle');
     } else {
       throw new Error(next.summary || 'No playable puzzle was created.');
     }
-    if ('source' in next && next.source === 'bank') setNotice('Opened a puzzle from the workshop bank.');
+    if ('source' in next && next.source === 'bank' && !next.logic && !next.liars) setNotice('Opened a puzzle from the workshop bank.');
   }
-  async function generate(kind: 'logic-board' | 'surprise' | 'code-board' | 'assembly-board' | 'linked-board' | 'escape-board' | 'drift-board' | 'next-generated') {
+  async function generate(kind: 'logic-board' | 'liars-board' | 'surprise' | 'code-board' | 'assembly-board' | 'linked-board' | 'escape-board' | 'drift-board' | 'next-generated') {
     if (controller) return;
     const abort = new AbortController(); setController(abort); setPending(true); setError(''); setNotice('');
     try {
@@ -289,6 +290,12 @@ export function ChallengeBoard({ live, onPlay, onReconnect, workspace, onWorkspa
     if (controller) return;
     setError(''); setNotice('');
     try { await acceptCreation(await post('/api/logic-practice',{}) as CodeCreation); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not open a riddle.'); }
+  }
+  async function openLiarsPractice() {
+    if (controller) return;
+    setError(''); setNotice('');
+    try { await acceptCreation(await post('/api/liars-practice',{}) as CodeCreation); }
     catch (err) { setError(err instanceof Error ? err.message : 'Could not open a riddle.'); }
   }
   function openMovementPractice() {
@@ -380,11 +387,12 @@ export function ChallengeBoard({ live, onPlay, onReconnect, workspace, onWorkspa
     <div className={`challenge-content${workspace !== 'studio' ? ' challenge-content-status' : ''}`}>
       <><div hidden={workspace !== 'studio' || mode !== 'create'}><div className="challenge-create-intro">{pending ? <button type="button" onClick={resetRun}>Cancel</button> : <div className="challenge-create-actions"><label className="challenge-rank">Surprise difficulty<select value={difficulty} onChange={e => { setDifficulty(e.target.value as typeof difficulty); setDifficultyChosen(true); }}><option value="hard">Hard</option><option value="expert">Expert</option><option value="master">Master</option><option value="impossible">Impossible</option></select></label>{difficultyChosen && recommendedDifficulty && <button type="button" className="quiet" onClick={() => setDifficultyChosen(false)}>Use recommended level</button>}<button type="button" className="primary" disabled={!live} onClick={() => generate('surprise')}>Surprise me</button><div className="challenge-format-grid">{([
           ['logic-board', 'Generate logic riddle', 'Logic riddle', 'Read the clues and work out who is who.'],
+          ['liars-board', 'Generate truth and lies riddle', 'Truth and lies', 'Who always tells the truth? Work it out from what they say.'],
           ['code-board', 'Generate code puzzle', 'Code puzzle', 'Deduce a hidden code from clues.'],
           ['assembly-board', 'Generate assembly puzzle', 'Assembly puzzle', 'Arrange pieces to satisfy clues.'],
           ['linked-board', 'Generate linked locks', 'Linked locks', 'Solve two locks that share digits.'],
           ['escape-board', 'Create escape route', 'Escape route', 'Solve a sequence of connected stations.'],
-        ] as const).map(([kind, label, title, description]) => <button type="button" key={kind} aria-label={label} className={recommendedFormat === kind ? 'recommended' : ''} disabled={!live && kind !== 'logic-board'} onClick={() => { if (kind === 'logic-board' && !live) void openLogicPractice(); else void generate(kind); }}><strong>{title}</strong><span>{description}</span>{recommendedFormat === kind && <small>Recommended for you</small>}</button>)}
+        ] as const).map(([kind, label, title, description]) => <button type="button" key={kind} aria-label={label} className={recommendedFormat === kind ? 'recommended' : ''} disabled={!live && kind !== 'logic-board' && kind !== 'liars-board'} onClick={() => { if (kind === 'logic-board' && !live) void openLogicPractice(); else if (kind === 'liars-board' && !live) void openLiarsPractice(); else void generate(kind); }}><strong>{title}</strong><span>{description}</span>{recommendedFormat === kind && <small>Recommended for you</small>}</button>)}
           <button type="button" aria-label={live ? 'Generate a movement puzzle' : 'Play a movement puzzle'} onClick={() => {if (live) void generate('drift-board'); else openMovementPractice();}}>
             <strong>Movement puzzle</strong><span>Glide across ice, flip gates, or steer with reversed controls.</span>
           </button>
@@ -402,6 +410,7 @@ export function ChallengeBoard({ live, onPlay, onReconnect, workspace, onWorkspa
           <div className="challenge-work"><div><label className="challenge-label" htmlFor="code-candidate">Your five-digit code</label><div className="challenge-candidate"><input id="code-candidate" inputMode="numeric" maxLength={5} value={candidate} onChange={e => { setCandidate(e.target.value.replace(/\D/g, '')); setCheck(''); setCoach(null); }} placeholder="Enter code" /><button type="button" disabled={checking || solved || !candidate} onClick={checkCode}>Check code</button></div>{check && <p role="status" className="challenge-check">{check}</p>}</div>{scratch}</div></div>}
         {creation?.board && solved && !completionDismissed && <CompletionNotice detail="The code fits every clue." actionLabel="Another puzzle" onAction={nextFromPlay} onDismiss={() => setCompletionDismissed(true)} disabled={pending}/>}
         {creation?.assembly && <AssemblyPuzzle key={creation.assembly.id} board={creation.assembly} summary={creation.summary} status={creation.status} onPlay={playMachine} onNextStation={openNextStation} onComplete={() => onComplete('assembly')} onAnother={nextFromPlay}/>}
+        {creation?.liars && <LiarsRiddle key={creation.liars.id} board={creation.liars} summary={creation.summary} source={creation.source} onComplete={() => onComplete('liars')} onAnother={nextFromPlay}/>}
         {creation?.logic && <LogicRiddle key={creation.logic.id} board={creation.logic} summary={creation.summary} source={creation.source} onComplete={() => onComplete('logic')} onAnother={nextFromPlay}/>}
         {creation?.drift && <DriftCourier key={movementKey} board={creation.drift}
           onNew={nextFromPlay} onComplete={() => onComplete('movement')}/>}
@@ -411,8 +420,8 @@ export function ChallengeBoard({ live, onPlay, onReconnect, workspace, onWorkspa
         {creation?.board && (hints.length > 0 || solved) && !replaySteps && <div className="challenge-spoiler"><p>The solver's walkthrough can reveal the code.</p><button type="button" disabled={checking} onClick={revealCodeReplay}>Reveal walkthrough · spoiler</button></div>}
         {deductions && deductions.length > 0 && <section className="deduction-walkthrough"><p className="challenge-kicker">Walkthrough</p><h3>How the clues narrow the code</h3><DeductionCard deduction={deductions[deductionStep]} index={deductionStep} /><div className="challenge-replay-controls"><button type="button" disabled={deductionStep === 0} onClick={() => setDeductionStep(deductionStep - 1)}>Previous clue</button><span>{deductionStep + 1} / {deductions.length}</span><button type="button" disabled={deductionStep >= deductions.length - 1} onClick={() => setDeductionStep(deductionStep + 1)}>Next clue</button></div></section>}
         {creation?.board && replaySteps && <Replay initiallyVisible key={creation.board.id} steps={replaySteps} summary={creation.summary} status={creation.status} onPlay={playMachine} />}
-        {creation && !creation.board && !creation.assembly && !creation.logic && !creation.drift && !creation.readyToken && <p className="challenge-status">{creation.summary}</p>}
-        {creation && !creation.board && !creation.assembly && !creation.logic && !creation.drift && creation.steps.length > 0 && <Replay key="surprise" steps={creation.steps} summary={creation.summary} status={creation.status} readyToken={creation.readyToken} onPlay={playMachine} />}
+        {creation && !creation.board && !creation.assembly && !creation.logic && !creation.liars && !creation.drift && !creation.readyToken && <p className="challenge-status">{creation.summary}</p>}
+        {creation && !creation.board && !creation.assembly && !creation.logic && !creation.liars && !creation.drift && creation.steps.length > 0 && <Replay key="surprise" steps={creation.steps} summary={creation.summary} status={creation.status} readyToken={creation.readyToken} onPlay={playMachine} />}
         </div>
       </>
       {workspace === 'studio' && mode === 'teaser' && <><div className="challenge-intro"><div><p className="challenge-kicker">Try it offline</p><h3>{usingExample ? 'The four-digit lock' : 'Your brain teaser'}</h3><p>{usingExample ? 'Find the code. Every digit is different. “Present” includes digits already in the right place.' : 'Use the space below to keep track of your own thinking.'}</p></div><button type="button" onClick={() => { setUsingExample(!usingExample); setCheck(''); setTeaserComplete(false); }}>{usingExample ? 'Write your own' : 'Load example'}</button></div>

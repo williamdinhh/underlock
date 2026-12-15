@@ -89,7 +89,7 @@ export class ModelBudget {
     // UTF-8 bytes + completion allowance is a conservative local reservation, not provider usage.
     const tokens = Buffer.byteLength(JSON.stringify(request.messages)) +
       Buffer.byteLength(JSON.stringify(request.tools ?? [])) + request.maxTokens;
-    if (request.maxTokens < 1 || request.maxTokens > 5_000 || this.#stats.calls >= this.#maxCalls ||
+    if (request.maxTokens < 1 || request.maxTokens > 8_000 || this.#stats.calls >= this.#maxCalls ||
         this.#stats.reservedTokens + tokens > this.#maxReservedTokens) throw new ModelFailure('budget');
     this.#stats.calls++;
     this.#stats.reservedTokens += tokens;
