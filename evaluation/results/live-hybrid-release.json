@@ -1,0 +1,61 @@
+{
+  "commitment": "392a1f3ef75dbb73d63ebb340ce2c698f9ad7f9ffea18b781c56ffe217c1827f",
+  "metadata": {
+    "protocol": "underlock-paired-v1",
+    "mode": "smoke",
+    "model": "external/sonnet-5-5",
+    "providerSeed": null,
+    "maximumConcurrentCalls": 2,
+    "attemptsPerCase": 1,
+    "maximumDesignerRevisions": 1,
+    "generationBudget": {
+      "maxCalls": 30,
+      "maxReservedTokens": 280000,
+      "timeoutMs": 100000
+    },
+    "scoringBudget": null,
+    "blindSettings": {
+      "maxActions": 12,
+      "maxTurns": 14,
+      "maxResets": 2
+    },
+    "caseCount": 2,
+    "sourceSha256": {
+      "scripts/eval.ts": "3b696cc59bf094b594ac33f88f63385b06b693fd1c640bc2a554f6f2b42f3a0f",
+      "server/agents.ts": "653fb26e5d3d56dde1b8bf90ad9725baef63ade782323fd6af8192de7a3f00e1",
+      "server/engine.ts": "4d58e720c00ce2b285073d80543b90de03f5eeff1a8291275adeaeddb6b3140f",
+      "server/model.ts": "62b0b388dc83232dd933d50bbd6e0058fe5b4d9b665d0f99a189ff311b561f1f",
+      "server/schema.ts": "a028febdb72adb89f51437b3863b35ecd49e1094fdc86a937cdc061dcd04d67c",
+      "server/seeds.ts": "6571e04401abf9cf6d588f942923f624f77686236a5ba838d3c56281d7de5337"
+    }
+  },
+  "startedAt": "2026-12-08T20:44:03.182Z",
+  "completedAt": "2026-12-08T20:44:31.733Z",
+  "accepted": true,
+  "attempts": [
+    {
+      "id": "S01",
+      "productionOutcome": "accepted",
+      "revised": false,
+      "diagnostics": [],
+      "modelCandidateVerified": true,
+      "freshBlindPlaytestPassed": true,
+      "sameTokenDifferentRouteEffect": true,
+      "blindActions": 4,
+      "specDigest": "6c261b309483ea9b3d1f086f70d02006f30097f715f2fdca88651cac41a55ab1"
+    }
+  ],
+  "usage": {
+    "calls": 6,
+    "dispatched": 6,
+    "reservedTokens": 27355,
+    "promptTokens": 8737,
+    "completionTokens": 3402,
+    "unreportedUsage": 0,
+    "reportedCost": 0.051494000000000005,
+    "unreportedCost": 0,
+    "allTokensReported": true,
+    "allCostsReported": true,
+    "totalCostUsd": 0.051494000000000005
+  }
+}

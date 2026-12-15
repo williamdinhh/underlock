@@ -1,0 +1,80 @@
+{
+  "commitment": "bdc948d38a4fee7752ebc0d79bbf5876f68a35471dc34514913e7559ecb61f7f",
+  "metadata": {
+    "protocol": "underlock-paired-v1",
+    "mode": "smoke",
+    "model": "external/haiku-4-5-20251001",
+    "providerSeed": null,
+    "maximumConcurrentCalls": 2,
+    "attemptsPerCase": 1,
+    "maximumDesignerRevisions": 1,
+    "generationBudget": {
+      "maxCalls": 30,
+      "maxReservedTokens": 280000,
+      "timeoutMs": 100000
+    },
+    "scoringBudget": null,
+    "blindSettings": {
+      "maxActions": 12,
+      "maxTurns": 14,
+      "maxResets": 2
+    },
+    "caseCount": 2,
+    "sourceSha256": {
+      "scripts/eval.ts": "1ca7b94fc7595994ebb2f813f75ef9b3730896796f82f7bb06c6e11181a49a9c",
+      "server/agents.ts": "8f59d5ca655ac23c1e2f152d38ca5ada41d134865974ec6ee855f944dd5be90e",
+      "server/engine.ts": "20708c6c2e8df0b3b991c09311b376bdd3f1818b642419e3edff9812a1d48431",
+      "server/model.ts": "62b0b388dc83232dd933d50bbd6e0058fe5b4d9b665d0f99a189ff311b561f1f",
+      "server/schema.ts": "0f42823cce4a7f4feed61b42238ed0a35e3fba4c38c66d1f3e6d403731feaf2c",
+      "server/seeds.ts": "6571e04401abf9cf6d588f942923f624f77686236a5ba838d3c56281d7de5337"
+    }
+  },
+  "startedAt": "2026-12-08T20:36:40.993Z",
+  "completedAt": "2026-12-08T20:36:55.486Z",
+  "accepted": false,
+  "attempts": [
+    {
+      "id": "S01",
+      "productionOutcome": "rejected",
+      "revised": true,
+      "diagnostics": [
+        {
+          "stage": "validation",
+          "code": "invalid"
+        },
+        {
+          "stage": "validation",
+          "code": "invalid"
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "productionOutcome": "rejected",
+      "revised": true,
+      "diagnostics": [
+        {
+          "stage": "validation",
+          "code": "hybrid-missing"
+        },
+        {
+          "stage": "validation",
+          "code": "invalid"
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "calls": 4,
+    "dispatched": 4,
+    "reservedTokens": 38636,
+    "promptTokens": 6007,
+    "completionTokens": 3062,
+    "unreportedUsage": 0,
+    "reportedCost": 0.0234487,
+    "unreportedCost": 0,
+    "allTokensReported": true,
+    "allCostsReported": true,
+    "totalCostUsd": 0.0234487
+  }
+}

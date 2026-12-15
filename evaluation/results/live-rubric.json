@@ -1,0 +1,142 @@
+{
+  "commitment": "145d0a384298e9b39144f04a068493fd067ee88be96b2218a2420bd78db1bdcf",
+  "metadata": {
+    "protocol": "underlock-vs-chat-v1",
+    "mode": "rubric",
+    "model": "external/sonnet-5-5",
+    "providerSeed": null,
+    "maximumConcurrentCalls": 2,
+    "attemptsPerCase": 1,
+    "maximumDesignerRevisions": 1,
+    "generationBudget": {
+      "maxCalls": 30,
+      "maxReservedTokens": 160000,
+      "timeoutMs": 85000
+    },
+    "scoringBudget": {
+      "maxCalls": 14,
+      "maxReservedTokens": 150000,
+      "timeoutMs": 60000
+    },
+    "blindSettings": {
+      "maxActions": 12,
+      "maxTurns": 14,
+      "maxResets": 2
+    },
+    "chatBudget": {
+      "maxCalls": 1,
+      "maxReservedTokens": 16000,
+      "timeoutMs": 60000
+    },
+    "roleModels": {
+      "designer": "external/sonnet-5-5",
+      "blindPlaytester": "external/haiku-5-5",
+      "complexRevision": "external/sonnet-5-5",
+      "independentEvaluator": "external/sonnet-5-5"
+    },
+    "caseCount": 3,
+    "sourceSha256": {
+      "scripts/eval.ts": "cb59a1fbbefe198ae93af75d5a18f55c6f4a68d5a034eda98a60e8522fe2852e",
+      "server/agents.ts": "69e5a396616076dc2f43165358e0abe0a2f8bbafebdee7aba43f306a94ef9566",
+      "server/engine.ts": "74e36beff04fc8ad9d27c3e4830a3466ca852bb8c5adfe8632636745dce4b00f",
+      "server/model.ts": "452d74c86d54606582cacdb659a4b33a2308168d81b20939a8fecde14e8f7e29",
+      "server/schema.ts": "6851ad04a70b8aa8452385c6e3790b0488c9bce335ecbf85e51d2f84f0cb53b7",
+      "server/seeds.ts": "4f8699944671f2af212aa07ab4c2b3f6a962eeff5130e6882c35e4e74e79e57a",
+      "server/starters.ts": "583c4824a4249b0ca720366f3e587a1e08d19316c0e68ece2e94a9e6b961a4d3",
+      "server/workshop.ts": "d617e5dc5c34a13f4a821f32dd0ab4229c6be64ab59858b1b250f4e122f9b9e9"
+    }
+  },
+  "startedAt": "2026-12-13T00:09:48.779Z",
+  "completedAt": "2026-12-13T00:11:20.047Z",
+  "comparison": "Plain one-shot chat vs. a puzzle accepted by Underlock",
+  "baseline": {
+    "attempted": 3,
+    "valid": 0,
+    "invalid": 2,
+    "missing": 1,
+    "solved": 0,
+    "solvedOfAttempted": 0,
+    "invalidOrMissingOfAttempted": 1,
+    "solvedOfValid": null
+  },
+  "treatment": {
+    "attempted": 3,
+    "valid": 1,
+    "invalid": 0,
+    "missing": 2,
+    "solved": 1,
+    "solvedOfAttempted": 0.3333333333333333,
+    "invalidOrMissingOfAttempted": 0.6666666666666666,
+    "solvedOfValid": 1
+  },
+  "revisedPairs": 1,
+  "carriedForwardPairs": 0,
+  "outcomes": [
+    {
+      "id": "R01",
+      "mechanic": "sequence",
+      "difficulty": "medium",
+      "baseline": {
+        "validation": "invalid",
+        "validationReason": "invalid",
+        "solved": false
+      },
+      "treatment": {
+        "validation": "missing",
+        "solved": false
+      },
+      "revised": false,
+      "carriedForward": false,
+      "productionOutcome": "unavailable"
+    },
+    {
+      "id": "R02",
+      "mechanic": "routing",
+      "difficulty": "medium",
+      "baseline": {
+        "validation": "invalid",
+        "validationReason": "invalid",
+        "solved": false
+      },
+      "treatment": {
+        "validation": "valid",
+        "solved": true,
+        "actions": 5,
+        "evaluatorOutcome": "passed",
+        "specDigest": "265d0866b3df1757bbf27c9248fd965c26aad806f8554459c73e183be0989f6e"
+      },
+      "revised": false,
+      "carriedForward": false,
+      "productionOutcome": "accepted"
+    },
+    {
+      "id": "R03",
+      "mechanic": "hybrid",
+      "difficulty": "medium",
+      "baseline": {
+        "validation": "missing",
+        "solved": false
+      },
+      "treatment": {
+        "validation": "missing",
+        "solved": false
+      },
+      "revised": true,
+      "carriedForward": false,
+      "productionOutcome": "unavailable"
+    }
+  ],
+  "usage": {
+    "calls": 34,
+    "dispatched": 34,
+    "reservedTokens": 168916,
+    "promptTokens": 48421,
+    "completionTokens": 20244,
+    "unreportedUsage": 3,
+    "reportedCost": 0.24622592000000001,
+    "unreportedCost": 3,
+    "allTokensReported": false,
+    "allCostsReported": false,
+    "totalCostUsd": null
+  }
+}

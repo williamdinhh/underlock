@@ -1,0 +1,100 @@
+/* An instrument tray keeps the arrangement and its clues easy to scan. */
+.assembly-board {
+  --assembly-edge: #91a9a5;
+  margin-top: 22px;
+  padding: clamp(20px, 3.2vw, 40px);
+  border: 1px solid #c6d3c9;
+  border-radius: 28px;
+  background: #e8eee8;
+  box-shadow: 0 14px 36px rgb(44 63 60 / .07);
+}
+.assembly-variant-1 { background: #e5ede8; }
+.assembly-variant-2 { background: #eee7e9; }
+.assembly-header > p:last-child { max-width: 65ch; line-height: 1.55; }
+.assembly-layout { gap: clamp(18px, 3vw, 34px); align-items: stretch; }
+.assembly-layout h4 { margin-bottom: 12px; color: #344f51; font-size: .92rem; }
+.assembly-grid,
+.assembly-variant-1 .assembly-grid,
+.assembly-variant-2 .assembly-grid {
+  gap: 9px;
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid #9fafaa;
+  border-radius: 20px;
+  background: #c4d0c8;
+  background-image: none;
+  box-shadow: inset 0 3px 9px rgb(33 60 56 / .12), 0 2px 0 rgb(255 255 255 / .7);
+}
+.assembly-grid button {
+  position: relative;
+  min-height: clamp(88px, 10vw, 116px);
+  padding: 10px;
+  border: 1px dashed #8b9f9a;
+  border-radius: 13px;
+  background: rgb(244 247 238 / .55);
+}
+.assembly-grid button.occupied {
+  border: 1px solid #7d9b9e;
+  background: linear-gradient(150deg, #eff6ef, #cdded8);
+  box-shadow: inset 0 -5px 0 rgb(55 94 88 / .12), 0 4px 5px rgb(45 68 66 / .13);
+}
+.assembly-grid button.assembly-color-1 { background: linear-gradient(150deg, #faf2df, #e9d9b9); border-color: #bd9d70; }
+.assembly-grid button.assembly-color-2 { background: linear-gradient(150deg, #f5eaf0, #ddcdda); border-color: #bca5b2; }
+.assembly-grid button .assembly-grid-symbol { align-self: center; font: 500 clamp(1.4rem, 2.8vw, 2rem)/1 sans-serif; color: #476d68; }
+.assembly-grid button.assembly-color-1 .assembly-grid-symbol { color: #856943; }
+.assembly-grid button.assembly-color-2 .assembly-grid-symbol { color: #795b71; }
+.assembly-grid button strong { color: #294846; font-size: clamp(.72rem, 1.1vw, .88rem); }
+.assembly-pieces button {
+  border-radius: 12px;
+  min-height: 46px;
+  background: #fcfaf1;
+  box-shadow: 0 3px 0 rgb(65 83 77 / .09);
+}
+.assembly-pieces button[aria-pressed="true"] {
+  border-color: #a47b37;
+  background: #f6dfaa;
+  box-shadow: 0 0 0 2px rgb(205 163 77 / .32);
+}
+.assembly-piece-symbol { flex: 0 0 28px; width: 28px; height: 28px; }
+.assembly-clues {
+  padding: clamp(18px, 2.5vw, 26px);
+  border: 1px solid #dcd3bd;
+  border-radius: 20px;
+  background: #faf5e9;
+  box-shadow: 0 5px 15px rgb(65 66 50 / .06);
+}
+.assembly-clues h4 { margin-bottom: 14px; }
+.assembly-clues ol { display: grid; gap: 0; padding-left: 24px; }
+.assembly-clues li { padding: 10px 0 10px 5px; line-height: 1.45; }
+.assembly-clues li + li { border-top: 1px solid #e8dfcd; }
+.assembly-clues li::marker { color: #587875; font-family: var(--mono); font-weight: 700; }
+.assembly-selection, .assembly-feedback { line-height: 1.45; }
+@media (max-width: 650px) {
+  .assembly-board { border-radius: 20px; padding: 18px; }
+  .assembly-layout { gap: 16px; }
+  .assembly-grid button { min-height: 84px; padding: 7px; }
+  .assembly-clues { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assembly-grid button { transition: none; }
+}
+
+/* Preserve the tactile pieces while keeping the page frame quiet. */
+.assembly-board { box-shadow: none; }
+.assembly-clues { box-shadow: none; }
+
+/* A fine grid gives the tray a physical surface without competing with the tiles. */
+.assembly-grid,
+.assembly-variant-1 .assembly-grid,
+.assembly-variant-2 .assembly-grid {
+  background-image:
+    linear-gradient(rgb(39 75 72 / .055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(39 75 72 / .055) 1px, transparent 1px),
+    linear-gradient(145deg, #d6e0d8, #b9c9c1);
+  background-size: 20px 20px, 20px 20px, 100% 100%;
+  box-shadow: inset 0 2px 6px rgb(33 60 56 / .13), inset 0 0 0 3px rgb(255 255 255 / .22);
+}
+.assembly-grid button.occupied {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .65), inset 0 -4px 0 rgb(55 94 88 / .13), 0 3px 6px rgb(45 68 66 / .15);
+}
+.assembly-clues h4 { color: #294846; letter-spacing: .01em; }
+.assembly-clues li { color: #304945; }

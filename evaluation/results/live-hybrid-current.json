@@ -1,0 +1,61 @@
+{
+  "commitment": "33298346e11d1e5d3cca789bd6c406c6810d1acd1452abb0abf8ea10851094c6",
+  "metadata": {
+    "protocol": "underlock-paired-v1",
+    "mode": "smoke",
+    "model": "external/sonnet-5-5",
+    "providerSeed": null,
+    "maximumConcurrentCalls": 2,
+    "attemptsPerCase": 1,
+    "maximumDesignerRevisions": 1,
+    "generationBudget": {
+      "maxCalls": 30,
+      "maxReservedTokens": 280000,
+      "timeoutMs": 100000
+    },
+    "scoringBudget": null,
+    "blindSettings": {
+      "maxActions": 12,
+      "maxTurns": 14,
+      "maxResets": 2
+    },
+    "caseCount": 2,
+    "sourceSha256": {
+      "scripts/eval.ts": "3b696cc59bf094b594ac33f88f63385b06b693fd1c640bc2a554f6f2b42f3a0f",
+      "server/agents.ts": "4d01ded928587dfe0d09adc4f10e5992f3a58e03ee4fc95b11401b45df3f9766",
+      "server/engine.ts": "691f94a7c3b6f32ae08edd26ff0964c3172e400cb086ad731a732e665c818dff",
+      "server/model.ts": "de0fae0a5acc206fc713e2356526a13c63d73cd93b3f357d12f6a5b65a23335d",
+      "server/schema.ts": "22e7bbd8292bf4f7bff7fbd9a520a2d551f5da5369bce9fe3e12c795941cdb1a",
+      "server/seeds.ts": "6571e04401abf9cf6d588f942923f624f77686236a5ba838d3c56281d7de5337"
+    }
+  },
+  "startedAt": "2026-12-09T02:30:18.139Z",
+  "completedAt": "2026-12-09T02:30:52.322Z",
+  "accepted": true,
+  "attempts": [
+    {
+      "id": "S01",
+      "productionOutcome": "accepted",
+      "revised": false,
+      "diagnostics": [],
+      "modelCandidateVerified": true,
+      "freshBlindPlaytestPassed": true,
+      "sameTokenDifferentRouteEffect": true,
+      "blindActions": 3,
+      "specDigest": "b86aeda196c94dc2606b1c21efeab3180f2d39405cc418c9cfb602fd9e0d838a"
+    }
+  ],
+  "usage": {
+    "calls": 5,
+    "dispatched": 5,
+    "reservedTokens": 22215,
+    "promptTokens": 6819,
+    "completionTokens": 3815,
+    "unreportedUsage": 0,
+    "reportedCost": 0.051787999999999994,
+    "unreportedCost": 0,
+    "allTokensReported": true,
+    "allCostsReported": true,
+    "totalCostUsd": 0.051787999999999994
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "commitment": "036645139e3dee837a3f08f8f537912499fbdf8bd8174608ad312a960daed2f9",
+  "metadata": {
+    "protocol": "underlock-paired-v1",
+    "mode": "live",
+    "model": "external/sonnet-5-5",
+    "providerSeed": null,
+    "maximumConcurrentCalls": 2,
+    "attemptsPerCase": 1,
+    "maximumDesignerRevisions": 1,
+    "generationBudget": {
+      "maxCalls": 30,
+      "maxReservedTokens": 280000,
+      "timeoutMs": 120000
+    },
+    "scoringBudget": {
+      "maxCalls": 14,
+      "maxReservedTokens": 150000,
+      "timeoutMs": 60000
+    },
+    "blindSettings": {
+      "maxActions": 12,
+      "maxTurns": 14,
+      "maxResets": 2
+    },
+    "caseCount": 3,
+    "sourceSha256": {
+      "scripts/eval.ts": "3b696cc59bf094b594ac33f88f63385b06b693fd1c640bc2a554f6f2b42f3a0f",
+      "server/agents.ts": "653fb26e5d3d56dde1b8bf90ad9725baef63ade782323fd6af8192de7a3f00e1",
+      "server/engine.ts": "4d58e720c00ce2b285073d80543b90de03f5eeff1a8291275adeaeddb6b3140f",
+      "server/model.ts": "62b0b388dc83232dd933d50bbd6e0058fe5b4d9b665d0f99a189ff311b561f1f",
+      "server/schema.ts": "a028febdb72adb89f51437b3863b35ecd49e1094fdc86a937cdc061dcd04d67c",
+      "server/seeds.ts": "6571e04401abf9cf6d588f942923f624f77686236a5ba838d3c56281d7de5337"
+    }
+  },
+  "startedAt": "2026-12-08T20:44:31.830Z",
+  "completedAt": "2026-12-08T20:46:44.340Z",
+  "comparison": "First designer draft vs. final draft under production revision policy",
+  "baseline": {
+    "attempted": 3,
+    "valid": 3,
+    "invalid": 0,
+    "missing": 0,
+    "solved": 3,
+    "solvedOfAttempted": 1,
+    "invalidOrMissingOfAttempted": 0,
+    "solvedOfValid": 1
+  },
+  "treatment": {
+    "attempted": 3,
+    "valid": 2,
+    "invalid": 1,
+    "missing": 0,
+    "solved": 2,
+    "solvedOfAttempted": 0.6666666666666666,
+    "invalidOrMissingOfAttempted": 0.3333333333333333,
+    "solvedOfValid": 1
+  },
+  "revisedPairs": 2,
+  "carriedForwardPairs": 1,
+  "outcomes": [
+    {
+      "id": "E01",
+      "mechanic": "sequence",
+      "difficulty": "medium",
+      "baseline": {
+        "validation": "valid",
+        "solved": true,
+        "actions": 8,
+        "evaluatorOutcome": "passed",
+        "specDigest": "f1224164d09f2dc0e51171c7534c13d96beeb9e84da022712f4ebec4e7e4c7a7"
+      },
+      "treatment": {
+        "validation": "valid",
+        "solved": true,
+        "actions": 8,
+        "evaluatorOutcome": "passed",
+        "specDigest": "15cba70dba773254547678d1ee07b2734063ae3bf274d3e0806e014a517ec3af"
+      },
+      "revised": true,
+      "carriedForward": false,
+      "productionOutcome": "accepted"
+    },
+    {
+      "id": "E02",
+      "mechanic": "routing",
+      "difficulty": "medium",
+      "baseline": {
+        "validation": "valid",
+        "solved": true,
+        "actions": 9,
+        "evaluatorOutcome": "passed",
+        "specDigest": "fd3a99c2fa9bc6e75d0eecbe34ad01a5e8e11d7ff76302566ccd1eb528f51d26"
+      },
+      "treatment": {
+        "validation": "invalid",
+        "validationReason": "invalid",
+        "solved": false
+      },
+      "revised": true,
+      "carriedForward": false,
+      "productionOutcome": "rejected"
+    },
+    {
+      "id": "E03",
+      "mechanic": "hybrid",
+      "difficulty": "medium",
+      "baseline": {
+        "validation": "valid",
+        "solved": true,
+        "actions": 12,
+        "evaluatorOutcome": "missing-report",
+        "specDigest": "15809f3ff9ab8faed66d487f27e652403c307e3c25bd73229847342e4db579a2"
+      },
+      "treatment": {
+        "validation": "valid",
+        "solved": true,
+        "actions": 4,
+        "evaluatorOutcome": "passed",
+        "specDigest": "15809f3ff9ab8faed66d487f27e652403c307e3c25bd73229847342e4db579a2"
+      },
+      "revised": false,
+      "carriedForward": true,
+      "productionOutcome": "accepted"
+    }
+  ],
+  "usage": {
+    "calls": 84,
+    "dispatched": 84,
+    "reservedTokens": 449169,
+    "promptTokens": 157752,
+    "completionTokens": 26672,
+    "unreportedUsage": 0,
+    "reportedCost": 0.582224,
+    "unreportedCost": 0,
+    "allTokensReported": true,
+    "allCostsReported": true,
+    "totalCostUsd": 0.582224
+  }
+}

@@ -1,0 +1,28 @@
+.logic-board{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:1.25rem;padding:clamp(1rem,2.5vw,1.75rem);border-radius:var(--r-card,24px);border:1px solid var(--edge-strong,rgba(0,0,0,.12));background:linear-gradient(180deg,var(--paper,#fffdf8),color-mix(in oklab,var(--paper,#fffdf8) 88%,var(--oat,#efe8d8)));box-shadow:var(--hi,inset 0 1px 0 #fff),var(--shadow-2,0 12px 32px -16px rgba(30,40,70,.25))}
+.logic-header h3{font-size:clamp(1.5rem,3vw,2.1rem);margin:.15rem 0 .4rem}
+.logic-story{max-width:60ch;color:var(--muted,#55524a);line-height:1.55}
+.logic-layout{display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.logic-layout{grid-template-columns:minmax(16rem,.8fr) minmax(0,1.5fr);align-items:start}}
+.logic-clues ol{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.logic-board .logic-clues li button{display:flex;justify-content:flex-start;text-align:left;gap:.7rem;align-items:flex-start;width:100%;min-height:44px;text-align:left;padding:.65rem .8rem;border-radius:.9rem;border:1px solid color-mix(in oklab,currentColor 14%,transparent);background:color-mix(in oklab,white 70%,transparent);font:inherit;line-height:1.4;cursor:pointer}
+.logic-clue-number{flex:none;display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;background:color-mix(in oklab,currentColor 10%,transparent);font-size:.8rem;font-weight:700}
+.logic-clues li.struck button{opacity:.5;text-decoration:line-through}
+.logic-board .logic-clues li.broken button{justify-content:flex-start;border-color:oklch(60% .18 30);box-shadow:0 0 0 3px color-mix(in oklab,oklch(60% .18 30) 22%,transparent);opacity:1;text-decoration:none}
+.logic-grid-wrap{display:grid;gap:.75rem;min-width:0;padding:clamp(.75rem,2vw,1.1rem);border-radius:var(--r-inner,16px);background:color-mix(in oklab,var(--paper,#fff) 60%,var(--mist,#dfe6ee));border:1px solid var(--edge,rgba(0,0,0,.08));box-shadow:var(--hi,inset 0 1px 0 #fff)}
+.logic-grid{position:relative;display:grid;gap:.4rem;overflow-x:auto;padding:.25rem;scrollbar-width:thin}
+.logic-row{display:contents}
+.logic-position,.logic-category{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.75;align-self:center}
+.logic-position{text-align:center}
+.logic-cell{position:relative;display:block;min-width:0}
+.logic-cell select{width:100%;min-height:44px;padding:.4rem .5rem;border-radius:.8rem;border:1px solid color-mix(in oklab,currentColor 18%,transparent);background:color-mix(in oklab,white 80%,transparent);font:inherit;font-size:.9rem;color:inherit}
+.logic-cell.filled select{background:color-mix(in oklab,oklch(88% .06 85) 70%,white);border-color:color-mix(in oklab,oklch(60% .1 85) 50%,transparent);font-weight:600}
+.logic-progress{height:6px;border-radius:99px;background:color-mix(in oklab,currentColor 10%,transparent);overflow:hidden}
+.logic-progress span{display:block;height:100%;border-radius:inherit;background:oklch(72% .12 85);transition:width .25s ease-out}
+.logic-count{margin:0;font-size:.85rem;opacity:.7}
+.logic-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.logic-feedback{margin:0;min-height:1.5em;font-weight:500}
+.logic-hints{display:grid;gap:.5rem;padding-left:1.1rem}
+.logic-solution{display:grid;gap:.5rem;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}
+.logic-solution div{display:grid;gap:.2rem;padding:.7rem .8rem;border-radius:.9rem;background:color-mix(in oklab,white 70%,transparent);border:1px solid color-mix(in oklab,currentColor 12%,transparent)}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.logic-progress span{transition:none}}

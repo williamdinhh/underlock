@@ -1,0 +1,52 @@
+{
+  "commitment": "2761053d36d3984558d1118b15a5ea0f7dad765e2b69048a68df8c389ab54a43",
+  "metadata": {
+    "protocol": "underlock-paired-v1",
+    "mode": "smoke",
+    "model": "external/haiku-4-5-20251001",
+    "providerSeed": null,
+    "maximumConcurrentCalls": 2,
+    "attemptsPerCase": 1,
+    "maximumDesignerRevisions": 1,
+    "generationBudget": {
+      "maxCalls": 30,
+      "maxReservedTokens": 280000,
+      "timeoutMs": 100000
+    },
+    "scoringBudget": null,
+    "blindSettings": {
+      "maxActions": 12,
+      "maxTurns": 14,
+      "maxResets": 2
+    },
+    "caseCount": 2
+  },
+  "startedAt": "2026-12-08T20:24:55.952Z",
+  "completedAt": "2026-12-08T20:25:36.083Z",
+  "accepted": false,
+  "attempts": [
+    {
+      "id": "S01",
+      "productionOutcome": "rejected",
+      "revised": true
+    },
+    {
+      "id": "S02",
+      "productionOutcome": "rejected",
+      "revised": true
+    }
+  ],
+  "usage": {
+    "calls": 17,
+    "dispatched": 17,
+    "reservedTokens": 147592,
+    "promptTokens": 42663,
+    "completionTokens": 7954,
+    "unreportedUsage": 0,
+    "reportedCost": 0.09067629999999999,
+    "unreportedCost": 0,
+    "allTokensReported": true,
+    "allCostsReported": true,
+    "totalCostUsd": 0.09067629999999999
+  }
+}

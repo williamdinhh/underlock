@@ -1,0 +1,5 @@
+[
+  { "id": "E01", "mechanic": "sequence", "difficulty": "medium", "theme": "A meteorite assay desk with cold samples and a heat indicator" },
+  { "id": "E02", "mechanic": "routing", "difficulty": "medium", "theme": "A tidal observatory with linked channels and depth markers" },
+  { "id": "E03", "mechanic": "hybrid", "difficulty": "medium", "theme": "A kiln dispatch bench for testing ceramic samples" }
+]

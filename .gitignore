@@ -1,0 +1,37 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Course submission material and personal files (never publish)
+submission/
+PROMPT-HISTORY*
+*.zip
+*.mp4
+*.mov
+*.webm
+ASSIGNMENT.md
+PROPOSAL.md
+AGENTS.md
+AGENTS.md.backup
+docs/SUBMISSION.md
+docs/REPORT.md
+docs/DEMO.md
+
+# Agent tooling and session state
+.omx/
+.omx-state-locks/
+.omx-state-locks.identity.json
+.codex/
+.claude/
+*.sqlite
+*.jsonl
+
+# Build output, dependencies and test artifacts
+node_modules/
+dist/
+test-results/
+playwright-report/
+.DS_Store
