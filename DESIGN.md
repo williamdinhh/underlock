@@ -2,7 +2,7 @@
 
 ## Source of truth
 
-**Active — 2026-12-15.** Underlock’s product and visual contract. The game opens on the current puzzle. The workshop uses a shared cream and slate palette on flat surfaces: depth comes from 1px borders, and only the 3D stage carries a faint engineering grid. References [project plan](AGENTS.md), [course handout](ASSIGNMENT.md), and [browser tests](tests/ui.workshop.spec.ts). Values marked *proposed* are new and not yet built or tested.
+**Active — 2026-12-15.** Underlock’s product and visual contract. The game opens on the current puzzle. The workshop uses a shared cream and slate palette on flat surfaces: depth comes from 1px borders, and only the 3D stage carries a faint engineering grid. References the [browser tests](tests/ui.workshop.spec.ts). Values marked *proposed* are new and not yet built or tested.
 
 ## Brand
 
