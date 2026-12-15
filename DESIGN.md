@@ -2,7 +2,7 @@
 
 ## Source of truth
 
-**Active — 2026-12-15.** Underlock’s product and visual contract. The game opens on the current puzzle. The workshop uses a shared cream and slate palette on flat surfaces: depth comes from 1px borders, and only the 3D stage carries a faint engineering grid. References the [browser tests](tests/ui.workshop.spec.ts). Values marked *proposed* are new and not yet built or tested.
+**Active — 2026-12-15.** Underlock’s product and visual contract. The game opens on the current puzzle. The workshop uses a shared cream and slate palette on flat surfaces: depth comes from space and light fills, with 1px borders only on controls and the outer card. References the [browser tests](tests/ui.workshop.spec.ts). Values marked *proposed* are new and not yet built or tested.
 
 ## Brand
 
@@ -31,43 +31,53 @@ The largest surface is the workbench. An Objective strip (its label visually hid
 
 ## Page structure
 
-One main container aligns the masthead, objective, game surface, and controls. The objective and live feedback lead into the machine. Each alternate puzzle uses the same outer edges and places its own board, clues, and controls within them. Draw depth with 1px borders only, no gradients, texture or highlights. The Objective is one plain sentence whose label is visually hidden (still in the accessibility tree) because the sentence explains itself. Use space and a quiet rule for explanatory sections.
+One main container aligns the masthead, objective, game surface, and controls, and every puzzle format reuses the same outer edges.
 
-```
-┌──────────────────────────────────────────────┐
-│ MASTHEAD (deep)  Underlock     Journal  Settings  [Next puzzle] │  64px
-├──────────────────────────────────────────────┤
-│ one plain sentence (Objective label hidden)  difficulty (muted) │  24px gap below
-│ ─────────────────────────────────────────────                   │
-│ FEEDBACK ROW     first experiment │ latest response │ changed   │
-├──────────────────────────────────────────────┤
-│                                                                │
-│                 3D STAGE (the machine)                         │  desktop: 304–560px
-│                 tabletop or first-person                       │
-│                                                                │
-├──────────────────────────────────────────────┤
-│ CONTROLS         native buttons, one row per part   Reset Hint │
-├──────────────────────────────────────────────┤
-│ PART SIGNALS     ruled readout: name · state · value 0–3       │
-│ JOURNAL          disclosure, bounded log                       │
-└──────────────────────────────────────────────┘
-```
+- **Top:** a deep masthead (64px) with the title, Journal, Settings and the gold Next puzzle action.
+- **Lead-in:** one plain objective sentence with difficulty beside the title as muted text, then the feedback row (first experiment, latest response, changed readings).
+- **Middle:** the 3D stage, or the board of the current format, with its controls directly beneath.
+- **Bottom:** part signals and the Journal disclosure, on demand.
 
 - **Reading order:** masthead, Objective, feedback row with move count, stage, controls, part signals and Journal on demand. Do not reorder on phone; only the widths change.
-- **Visual weight order:** the machine first, the Objective second, the latest response third, the gold action fourth. Everything else is quiet oat, cream, and rule.
+- **Visual weight order:** the machine first, the Objective second, the latest response third, the gold action fourth. Everything else is quiet oat and cream.
 - **Stage:** the largest single block, with at least 24px clear space from the feedback row at every width. Desktop bounds the canvas to `clamp(304px, 46dvh, 560px)`. Tablet and phone use width-responsive bounds. The first experiment remains in the feedback row, so it is available above the canvas.
 - **Controls and observation are one unit:** keep them in a single group with 8px internal gaps and 24px above and below, so cause and effect read together.
-- **Part signals sit on the same grid:** one ruled list, name left, state and value right, aligned to the container edges.
+- **Part signals sit on the same grid:** one plain list, name left, state and value right, aligned to the container edges.
 - **One idea per section:** each section has one label (system sans, 14px, sentence case, muted) and one job. If a section needs a second heading, split it or cut it.
-- **No decorative panels:** a section earns a surface fill (oat or mist) only when it holds an interaction or the latest observation. Everything else sits on cream with a divider.
+- **No decorative panels:** a section earns a surface fill (oat or mist) only when it holds an interaction or the latest observation. Everything else sits on cream with space around it.
 
 ## Design principles
 
-1. **Look, try, read.** Favor the machine silhouette and the goal. Keep each action with its feedback. Delete decorative labels, repeat indicators, and generic panels before adding new ones.
-2. **Align, then space.** Use one grid and container. Group related content with smaller gaps; separate sections by space and a quiet rule. Look at the screen at a glance and at narrow widths before calling it finished.
+1. **Look, try, read.** Favor the machine silhouette and the goal. Keep each action with its feedback. Delete labels, repeat indicators, and generic panels before adding new ones.
+2. **Align, then space.** Use one grid and container. Group related content with smaller gaps; separate sections by space. Look at the screen at a glance and at narrow widths before calling it finished.
 3. **Surface real state.** Selected controls have a check mark as well as the accent. Render passive numeric signals visibly even when the 3D shape looks the same. Use brief, actual queue labels rather than imaginary progress percentages.
 4. **Keep the optional work optional.** The 3D stage is a way to act, not a prerequisite. Native controls remain available when WebGL is missing. Without JavaScript, the styled page still describes Underlock, how to play, and the starter objective; interactive play requires JavaScript.
 5. **One focal point, one accent.** The eye lands on the machine, then the Objective, then the single gold action. If two things compete, quiet one of them.
+
+## Design slop checklist
+
+Twenty tells of generated, over-decorated UI. The interface must pass every one; check this list before shipping a screen.
+
+1. **Tags and pills:** none. Status and recommendations are plain text (a recommended format card says so in a sentence, not a badge).
+2. **Italics:** none. Emphasis is weight 600.
+3. **Decorative serif:** none. One system sans family.
+4. **Letter-spacing:** none, negative or positive, on any text.
+5. **Over-detailed UI:** no glows, highlights, texture or ornament; the 3D machine is the only rich object.
+6. **Dividers:** only the line under the Studio tabs (the masthead is a fill, not a line). Everything else is separated by space or a light fill.
+7. **Colour shades and opacities:** the eight tokens above plus one line colour and one error colour. No `color-mix`, no alpha tints (except the dialog scrim and shadow).
+8. **Boxes inside boxes:** one border level, the outer card (stage, boards, dialogs). Inner clues, statements, grids and hints are light fills with no border; a 1px border appears only on a control.
+9. **Over-detailed diagrams:** none. Page structure is described in bullets, not drawn.
+10. **Verbose text:** every line carries information. No helper sentences that restate the screen (the riddle boards open with no instructions line; hints show once).
+11. **Code breadcrumbs:** no `Logic riddle · hard · Workshop bank` style lines. Source appears as one plain sentence, only when a puzzle came from the bank.
+12. **Section numbering:** none on headings. Clue and statement numbers stay as plain numerals because feedback refers to them.
+13. **Eyebrows:** no small label above a heading. A label a screen reader needs (the Objective, the response label) is visually hidden.
+14. **Dithering and grain:** none. Surfaces are flat fills.
+15. **ASCII images:** none; no box-drawing diagrams in the UI or here.
+16. **Squircles:** none. Plain rounded rectangles at the radii below.
+17. **Mono fonts:** none. Digits that must align use tabular figures of the same sans family, including the five-digit code.
+18. **ALL CAPS:** none, in CSS or in source text. Sentence case everywhere.
+19. **Gradient backgrounds:** none, of any kind (linear, radial or conic). The stage is a flat mist fill with no grid.
+20. **Periods in titles:** headings and dialog titles never end in a period.
 
 ## Visual language
 
@@ -84,13 +94,13 @@ Colors are authored in OKLCH in the [shared stylesheet](client/styles.css). The 
 | Mist | `oklch(0.900 0.020 241)` | Soft stage and observation fills |
 | Gold | `oklch(0.821 0.113 83)` | Main action and selected state only; use ink on top |
 
-Aim for about 70% cream/oat, 20% structural blue and mist, and under 10% gold. No pure white, black, red, gold text on cream, small blue text on oat, or small gold text on deep. Standard dividers use `rgb(59 48 42 / 0.12)`; interactive outlines use a stronger alpha tint of deep. Keep texture to the pale engineering grid on the 3D stage. Use borders and surface lightness to establish depth. A soft ink shadow is reserved for dialogs and the out-of-flow alert; the physical model has one feathered contact shadow. Where decorated corners are nested, reduce the inner radius by its inset rather than using equal radii.
+Aim for about 70% cream/oat, 20% structural blue and mist, and under 10% gold. No pure white, black, red, gold text on cream, small blue text on oat, or small gold text on deep. One solid line colour (`oklch(0.870 0.020 85)`) draws the outer card; control outlines use Blue; the one error colour (`oklch(0.450 0.130 28)`) marks a broken clue or text error. No texture: the 3D stage is a flat mist fill. Use space and surface lightness to establish depth. A soft ink shadow is reserved for dialogs and the out-of-flow alert; the physical model has one feathered contact shadow. Where decorated corners are nested, reduce the inner radius by its inset rather than using equal radii.
 
-- **Type:** one system sans family everywhere (`ui-sans-serif, system-ui, -apple-system, Segoe UI`). No serif display face and no mono small-caps labels; counters use tabular figures. Body and controls use 16px at about 1.55 line-height; limit long prose to around 70 characters when room permits. Weights 400, 500 and 600 only, tight negative tracking on h1 only, no decorative italics. Pictograms use one simple stroke weight.
+- **Type:** one system sans family everywhere (`ui-sans-serif, system-ui, -apple-system, Segoe UI`), also for digits. No italics, no serif, no mono (the five-digit code uses tabular figures of the same sans), and no negative or positive letter-spacing on any text. Counters use tabular figures. Body and controls use 16px at about 1.55 line-height; limit long prose to around 70 characters when room permits. Weights 400, 500 and 600 only. Pictograms use one simple stroke weight.
 - **Type scale:** machine, assembly, and code titles use 40/48 desktop and about 28/36 on phones; Objective sentence 20/30; body and controls 16/25; labels and counters 14/20 in sentence case, muted. Four sizes only. Hierarchy comes from size, weight, and position, not extra colors.
 - **Spacing:** 4, 8, 16, 24, 32, 48, 64, and 96px. Target dimensions and rendered 3D geometry are not spacing increments.
 - **Spacing rhythm:** 8px between a label and its content, 16px between items in a group, 24px between groups, 48px between sections on desktop and 32px on phone. Larger gaps always mean a bigger conceptual break.
-- **Surfaces and depth:** cream is the page, oat is a raised control or panel, and mist is the base of the workbench. Surfaces are flat: 1px borders (divider `rgb(59 48 42 / 0.12)`, interactive outline deep at about 45% alpha), no gradients, grain, glows, blur, text-shadow or inner highlights. Only the 3D stage keeps a faint engineering grid over the mist fill. One soft shadow is allowed on dialogs. Radii: 16px cards, dialogs and stage; 12px inner panels; 8px controls and chips; nested radius is outer minus padding. Clues and status stay visually quieter than the active board.
+- **Surfaces and depth:** cream is the page, oat is a quiet inner fill, paper is a card, and mist is the base of the workbench. Surfaces are flat: no gradients, no grain, no glows, blur, text-shadow or inner highlights. 1px borders only where a control needs one (buttons, fields, selects) and on the outer card; otherwise separate by space and a light fill. One soft shadow is allowed on dialogs. Radii: 16px cards, dialogs and stage; 12px inner panels; 8px controls; nested radius is outer minus padding. Clues and status stay visually quieter than the active board.
 - **Motion:** The workbench reveals each new puzzle with a short mask. Move digits roll on confirmed actions, and Completion draws a check and briefly scatters square particles. True 3D pointer tilt stays subtle, and Inspect parts spreads the components for a clearer view. These effects preserve hit testing and disable motion when the player requests reduced motion. Synthesized sound is opt-in.
 
 ## Motion rules
@@ -117,7 +127,7 @@ A short set that matters most. Each effect answers what changed, where it went, 
 - **Workbench:** a pale field framing the blue and cream machine at a fixed three-quarter angle. Engraved and raised marks help identify similar parts; labels and the native controls provide names. Gold highlighting is reserved for a selected part, not hover or energized parts.
 - **Walkthrough:** an optional practice gate exercises the same 3D renderer, response popup, hints, reset, and journal. Its controls demonstrate cause and effect without touching the active round. Reduced motion preserves the clues and controls.
 - **Controls and observation:** native controls with a visible focus ring and at least 44px targets. Reset and Hint remain nearby. The authoritative observation and move count sit together above the 3D stage; a solve uses text and a check mark.
-- **Part signals:** a ruled readout with no nested cards. Every part shows state text and its exact value from 0 to 3. The readout is not contingent on WebGL.
+- **Part signals:** a plain readout with no nested cards. Every part shows state text and its exact value from 0 to 3. The readout is not contingent on WebGL.
 - **Journal and Next puzzle:** the journal holds a bounded chronological log and signal readings. The shared completion panel gives the next action for the current mode. Puzzle map separately shows what the player has completed in this browser tab.
 
 ## Accessibility

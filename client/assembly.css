@@ -11,12 +11,11 @@
 .assembly-pieces, .assembly-actions { display: flex; flex-wrap: wrap; gap: var(--s8); }
 .assembly-pieces button { display: inline-flex; align-items: center; gap: var(--s8); min-height: var(--tap); }
 .assembly-pieces small { color: var(--muted); }
-.assembly-piece-symbol { display: inline-grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: var(--s4); background: var(--mist); color: var(--deep); font-size: .875rem; }
+.assembly-piece-symbol { display: inline-grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; color: var(--deep); font-size: .875rem; }
 .assembly-selection, .assembly-feedback { margin: var(--s8) 0; font-size: .875rem; line-height: 1.43; color: var(--deep); }
 .assembly-clues { padding: var(--s16); }
 .assembly-clues ol { display: grid; padding-left: var(--s24); margin: 0; }
 .assembly-clues li { padding: var(--s8) 0 var(--s8) var(--s4); line-height: 1.5; }
-.assembly-clues li + li { border-top: 1px solid var(--line); }
 @media (max-width: 650px) {
   .assembly-board { padding: var(--s16); }
   .assembly-layout { grid-template-columns: 1fr; gap: var(--s16); }

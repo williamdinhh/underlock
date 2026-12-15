@@ -51,7 +51,6 @@ export function PuzzleStart({busy, start, skip}: {busy: boolean; start: (profile
     event.preventDefault();
     if (!busy && mechanic && pace) start({mechanic,pace});
   }}>
-    <p className="micro">Step {step} of 2</p>
     {step === 1 && <>
       <h3 ref={title} tabIndex={-1}>What sounds fun?</h3>
       <p>Pick a type to guide your first puzzle and future recommendations.</p>
@@ -74,6 +73,7 @@ export function PuzzleStart({busy, start, skip}: {busy: boolean; start: (profile
       <button type="submit" className="primary quiz-start" disabled={busy || !pace}>Start puzzle<Icon name="arrow"/></button>
     </>}
     <div className="quiz-progress">
+      <span className="micro">Step {step} of 2</span>
       {step > 1 && <button type="button" className="quiet" disabled={busy}
         onClick={() => setMechanic(undefined)}>Back</button>}
       <button type="button" className="quiet" disabled={busy} onClick={skip}>Skip setup</button>

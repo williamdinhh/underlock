@@ -152,7 +152,7 @@ function NextCard({ snapshot, busy, onNext, ...preferences }: PreferenceProps & 
   const ready = queue.status === 'ready';
   const invalid = queue.status === 'unavailable';
   const bankReady = ready && queue.availableSource === 'bank';
-  const label = bankReady ? 'BANK READY' : mode === 'library' ? 'LIBRARY' : doing ? 'IN PROGRESS' : ready ? 'READY' : invalid ? 'RETRY AVAILABLE' : 'ON DEMAND';
+  const label = bankReady ? 'Bank ready' : mode === 'library' ? 'Library' : doing ? 'In progress' : ready ? 'Ready' : invalid ? 'Retry available' : 'On demand';
   const action = busy === 'open' ? 'Opening puzzle…' : busy === 'retry' || busy === 'prepare' ? 'Requesting puzzle…'
     : invalid ? 'Retry generation' : ready ? 'Open ready puzzle' : 'Generate puzzle';
   return <section className="queue" aria-label="Next puzzle status">
@@ -217,7 +217,7 @@ function Observation({ game, lastPart, pickedPart, changes, busy, apply }: {
   return <div className={`observation${observation.solved ? ' completed' : ''}${first ? ' opening-observation' : ''}`}>
     <span className="observation-icon"><IconSwap options={observationIcons} active={observation.solved ? 'check' : 'pulse'}/></span>
     <div>
-      <div role="status"><span className="micro">{observation.solved ? 'PUZZLE SOLVED' : first ? 'First experiment' : part?.label ?? 'Machine response'}</span>
+      <div role="status"><span className="micro">{observation.solved ? 'Puzzle solved' : first ? 'First experiment' : part?.label ?? 'Machine response'}</span>
         <p key={`${actionsTaken}-${game.hintsUsed}`} className={actionsTaken || game.hintsUsed ? 'observation-reveal' : undefined}>{observation.message}</p>
       </div>
       {first && <button type="button" className="quiet observation-action" aria-label="Try an opening move" disabled={!!busy}
@@ -228,7 +228,7 @@ function Observation({ game, lastPart, pickedPart, changes, busy, apply }: {
         <button key={action.id} type="button" className="quiet observation-action" disabled={!!busy} onClick={() => apply(action)}>{action.label}</button>)}</div>}
     </div>
     <span className="move-count"><span className="move-digits"><strong key={actionsTaken} className={actionsTaken ? 'digit-roll' : undefined}
-      data-previous={two(Math.max(0, actionsTaken - 1))}>{two(actionsTaken)}</strong></span> {actionsTaken === 1 ? 'MOVE' : 'MOVES'}</span>
+      data-previous={two(Math.max(0, actionsTaken - 1))}>{two(actionsTaken)}</strong></span> {actionsTaken === 1 ? 'move' : 'moves'}</span>
   </div>;
 }
 
@@ -404,7 +404,7 @@ function App() {
     }
   }
 
-  const status = snapshot?.mode === 'live' ? 'LIVE WORKSHOP' : kit ? 'LIBRARY MODE' : 'WORKBENCH';
+  const status = snapshot?.mode === 'live' ? 'Live workshop' : kit ? 'Library mode' : 'Workbench';
   const preferences = {
     changeDifficulty: (direction: DifficultyDirection) => { void mutate('difficulty', { direction }); },
     changeMechanic: (mechanic: MechanicPreference) => { void mutate('mechanic', { mechanic }); },
@@ -438,8 +438,8 @@ function App() {
         machine={<>
       <div className="workspace-heading">
         <div>
-          {snapshot.experience && <p className="escape-station">{snapshot.experience === 'trial' ? 'Impossible' : 'Escape route'} · final station</p>}
           <h1 tabIndex={-1} ref={heading}>{kit.scene.title}</h1>
+          {snapshot.experience && <p className="escape-station">{snapshot.experience === 'trial' ? 'Impossible route' : 'Escape route'}, final station</p>}
         </div>
         <div className="specimen"><span className="micro">Difficulty</span><strong>{kit.difficulty}</strong>
           {kit.source === 'generated' && <span className="verified-puzzle" aria-label="Verified and blind playtested"><Icon name="check"/>Agent verified</span>}

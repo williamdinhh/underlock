@@ -5,9 +5,9 @@
   "designer": "external/opus-5-5",
   "blindSolver": "external/sonnet-5-5"
  },
- "totalAttempts": 28,
- "verifiedAttempts": 21,
- "totalCostUsd": 4.35,
+ "totalAttempts": 36,
+ "verifiedAttempts": 29,
+ "totalCostUsd": 5.88,
  "runs": [
   {
    "run": "A",
@@ -292,12 +292,90 @@
      ]
     }
    ]
+  },
+  {
+   "run": "D",
+   "note": "Master logic riddles only, after all fixes (output cap 7000, third attempt for Master, clue cap 16).",
+   "rows": [
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 42.3,
+     "cost": 0.107,
+     "verified": "unique=true minimal=true clues=15",
+     "title": "The Thirteenth Chime of Tick-Tock Lane"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 62.2,
+     "cost": 0.15,
+     "verified": "unique=true minimal=true clues=15",
+     "title": "The Thirteenth Chime of Tock Lane"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 65.4,
+     "cost": 0.148,
+     "verified": "unique=true minimal=true clues=16",
+     "title": "The Misplaced Bookmarks of Quire & Quill"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 55.2,
+     "cost": 0.134,
+     "verified": "unique=true minimal=true clues=14",
+     "title": "The Thirteenth Chime of Tinker Lane"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 63.7,
+     "cost": 0.144,
+     "verified": "unique=true minimal=true clues=14",
+     "title": "The Rooftop Rivalry of Bed Row"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 111,
+     "cost": 0.27,
+     "verified": "unique=true minimal=true clues=15",
+     "title": "The Quarrel of the Quince Rows"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 52.2,
+     "cost": 0.129,
+     "verified": "unique=true minimal=true clues=14",
+     "title": "Bunkhouse at Blister Pass"
+    },
+    {
+     "kind": "logic",
+     "diff": "master",
+     "ok": true,
+     "secs": 183.7,
+     "cost": 0.453,
+     "verified": "unique=true minimal=true clues=14",
+     "title": "The Five Lamps of Gull Reach"
+    }
+   ]
   }
  ],
  "byKind": {
   "logic": {
-   "attempts": 22,
-   "verified": 15
+   "attempts": 30,
+   "verified": 23
   },
   "liars": {
    "attempts": 6,

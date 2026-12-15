@@ -166,10 +166,10 @@ test('an offline workshop starts with a ready bank puzzle and no generation wait
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'The Token Press' })).toBeVisible();
   await nextPanel(page).click();
-  await expect(rail(page).getByText('BANK READY')).toBeVisible();
+  await expect(rail(page).getByText('Bank ready')).toBeVisible();
   await expect(rail(page).getByRole('button', { name: 'Open ready puzzle' })).toBeVisible();
   await expect(rail(page)).toContainText(/Puzzle ready|Verified \+ blind tested/);
-  await expect(rail(page)).not.toContainText('IN PROGRESS');
+  await expect(rail(page)).not.toContainText('In progress');
 });
 
 test('real mouse geometry and DOM controls share authoritative actions, then play a second machine', async ({ page }, info) => {
@@ -179,7 +179,7 @@ test('real mouse geometry and DOM controls share authoritative actions, then pla
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'The Token Press' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Objective' })).toContainText('Use the two tokens');
-  await expect(page.getByText('LIBRARY MODE')).toBeVisible();
+  await expect(page.getByText('Library mode')).toBeVisible();
   await expect(page.locator('canvas.bench-canvas')).toBeVisible();
   const positioned = page.locator('[data-pick-anchor="amber"]');
   await expect(positioned).toHaveAttribute('style', /top:/);
@@ -187,7 +187,7 @@ test('real mouse geometry and DOM controls share authoritative actions, then pla
   const point = await positioned.boundingBox();
   expect(point).not.toBeNull();
   await page.mouse.click(point!.x + 1, point!.y + 1);
-  await expect(moves(page)).toHaveText(/01 MOVE/);
+  await expect(moves(page)).toHaveText(/01 move/);
   await expectNotes(page, 1);
   await expect(page.locator('.observation')).toContainText('Amber held in the receiver.');
   await page.screenshot({ path: info.outputPath('first-observation.png'), animations: 'disabled' });
@@ -196,7 +196,7 @@ test('real mouse geometry and DOM controls share authoritative actions, then pla
   const cobalt = page.getByRole('button', { name: 'Seat cobalt token' });
   await cobalt.focus();
   await page.keyboard.press('Enter');
-  await expect(moves(page)).toHaveText(/02 MOVES/);
+  await expect(moves(page)).toHaveText(/02 moves/);
   await expect(cobalt).toBeFocused();
   await page.getByRole('button', { name: 'Engage press' }).click();
   await expect(page.locator('.observation')).toContainText('The gate stayed locked.');
@@ -204,16 +204,16 @@ test('real mouse geometry and DOM controls share authoritative actions, then pla
   await cobalt.click();
   await expect(page.locator('.observation')).toContainText('Cobalt held on its own this time.');
   await page.getByRole('button', { name: 'Engage press' }).click();
-  await expect(page.locator('.observation')).toContainText('PUZZLE SOLVED');
+  await expect(page.locator('.observation')).toContainText('Puzzle solved');
   await expect(page.getByRole('region', { name: 'Puzzle complete!' })).toBeVisible();
   await page.getByRole('button', { name: 'Dismiss completion' }).click();
   await expectNotes(page, 5);
 
   // Browser reload should preserve the existing cookie-owned machine.
   await page.reload();
-  await expect(page.locator('.observation')).toContainText('PUZZLE SOLVED');
+  await expect(page.locator('.observation')).toContainText('Puzzle solved');
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
-  await expect(moves(page)).toHaveText(/00 MOVES/);
+  await expect(moves(page)).toHaveText(/00 moves/);
   await page.getByRole('button', { name: 'Hint' }).click();
   await expectNotes(page, 1, 'Hint');
   await nextPanel(page).click();
@@ -224,7 +224,7 @@ test('real mouse geometry and DOM controls share authoritative actions, then pla
   await page.screenshot({ path: info.outputPath('underlock-bank.png'), animations: 'disabled' });
   await playSelectedBankPuzzle(page);
   await expect(page.getByRole('region', { name: 'Puzzle complete!' })).toBeVisible();
-  await expect(page.locator('.observation')).toContainText('PUZZLE SOLVED');
+  await expect(page.locator('.observation')).toContainText('Puzzle solved');
   expect(pageErrors).toEqual([]);
 });
 
@@ -240,7 +240,7 @@ test('390px mobile has no horizontal overflow and accepts a tap on a real part',
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const point = (await positioned.boundingBox())!;
     await page.touchscreen.tap(point.x + 1, point.y + 1);
-    await expect(moves(page)).toHaveText(/01 MOVE/);
+    await expect(moves(page)).toHaveText(/01 move/);
     await expect(page.locator('.observation')).toContainText('Cobalt slipped through');
     const button = page.getByRole('button', { name: 'Engage press' });
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -257,7 +257,7 @@ test('the on-board opening action gives visible feedback beside the objective', 
   await expect(popup).toContainText('First experiment');
   await popup.getByRole('button', { name: 'Try an opening move' }).click();
   await expect(popup).toContainText('Amber held in the receiver.');
-  await expect(popup).toContainText('01 MOVE');
+  await expect(popup).toContainText('01 move');
   await page.getByRole('button', { name: 'Seat cobalt token' }).click();
   await expect(popup).toContainText('Cobalt caught against the seated token.');
   await expect(popup.getByRole('list', { name: 'Changed parts' })).toContainText('Receiver');
@@ -301,7 +301,7 @@ test('the animated practice bench explains failure, hints, success and reset ind
   await practice.getByRole('button', { name: 'Reset practice' }).click();
   await expect(observation).toContainText('The gate is closed.');
   await expect(journal.getByRole('listitem')).toHaveCount(0);
-  await expect(moves(page)).toHaveText(/00 MOVES/);
+  await expect(moves(page)).toHaveText(/00 moves/);
 });
 
 test('without WebGL, every seed action is still playable and the part state is textual', async ({ page }) => {
@@ -326,7 +326,7 @@ test('without WebGL, every seed action is still playable and the part state is t
   await page.getByRole('button', { name: 'Dismiss completion' }).click();
   await openJournal(page);
   await expect(parts.getByText('Open', { exact: true })).toBeVisible();
-  await expect(page.locator('.observation')).toContainText('PUZZLE SOLVED');
+  await expect(page.locator('.observation')).toContainText('Puzzle solved');
 });
 
 test('a failed 3D bundle preserves native controls and part signals', async ({ page }) => {
@@ -345,7 +345,7 @@ test('a failed 3D bundle preserves native controls and part signals', async ({ p
   await page.getByRole('button', { name: 'Dismiss completion' }).click();
   await openJournal(page);
   await expect(parts.getByText('Open', { exact: true })).toBeVisible();
-  await expect(page.locator('.observation')).toContainText('PUZZLE SOLVED');
+  await expect(page.locator('.observation')).toContainText('Puzzle solved');
 });
 
 test('live next puzzle keeps the current game during generation, retries failures, and opens a verified board', async ({ page }) => {
@@ -373,7 +373,7 @@ test('live next puzzle keeps the current game during generation, retries failure
   await page.getByRole('button', { name: 'Seat amber token' }).click();
   await nextPanel(page).click();
   await expect(page.getByRole('heading', { name: 'The Token Press' })).toBeVisible();
-  await expect(moves(page)).toHaveText(/01 MOVE/);
+  await expect(moves(page)).toHaveText(/01 move/);
   await expect(page.getByRole('status').filter({ hasText: /agent is working/i })).toBeAttached();
   release();
   await expect(page.getByRole('status').filter({ hasText: 'Attempt 2' })).toBeVisible();
@@ -403,10 +403,10 @@ test('persistent generation errors open a real checked bank puzzle in the same w
   await page.goto('/');
   await page.getByRole('button',{name:'Seat amber token'}).click();
   await nextPanel(page).click();
-  await expect(moves(page)).toHaveText(/01 MOVE/);
+  await expect(moves(page)).toHaveText(/01 move/);
   await expect(page.getByText('Opened a puzzle from the workshop bank.')).toBeVisible({timeout:20_000});
   await expect(page.getByRole('heading',{name:'The Token Press'})).toHaveCount(0);
-  await expect(moves(page)).toHaveText(/00 MOVES/);
+  await expect(moves(page)).toHaveText(/00 moves/);
   await expect(page.getByLabel('Verified and blind playtested')).toHaveCount(0);
   expect(attempts).toBe(3);
   expect(fallbacks).toBe(1);
@@ -488,7 +488,7 @@ test('completion is inline and dismissible while the solved puzzle stays visible
   await expect(page.getByRole('dialog', { name: 'Puzzle complete!' })).toHaveCount(0);
   await completion.getByRole('button', { name: 'Dismiss completion' }).click();
   await expect(completion).toHaveCount(0);
-  await expect(page.locator('.observation')).toContainText('PUZZLE SOLVED');
+  await expect(page.locator('.observation')).toContainText('Puzzle solved');
   await expect(page.getByRole('heading', { name: 'The Token Press' })).toBeVisible();
   await nextPanel(page).click();
   await expect(rail(page).getByRole('button', { name: 'Open ready puzzle' })).toBeVisible();

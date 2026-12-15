@@ -7,7 +7,7 @@
 .number-grid-cell:nth-child(n + 5):nth-child(-n + 8) { border-bottom: 2px solid var(--deep); }
 .number-grid-cell.given { background: var(--mist); }
 .number-grid-cell.selected { box-shadow: inset 0 0 0 3px var(--gold); }
-.number-grid-cell.conflict { color: oklch(0.45 0.13 28); background: oklch(0.93 0.04 28); }
+.number-grid-cell.conflict { color: var(--error); background: var(--oat); text-decoration: underline; }
 .number-grid-cell:focus-visible, .number-grid-tools button:focus-visible { outline: 2px solid var(--deep); outline-offset: -3px; }
 .number-grid-tools { flex: 1 1 240px; max-width: 420px; }
 .number-grid-numbers, .number-grid-actions { display: flex; flex-wrap: wrap; gap: var(--s8); margin: 0 0 var(--s16); }

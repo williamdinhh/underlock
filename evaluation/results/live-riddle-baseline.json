@@ -1,164 +1,342 @@
 {
  "date": "2026-12-15",
  "task": "Invent a logic or truth-and-lies riddle with exactly one solution.",
- "baseline": "One plain chat turn to external/opus-5-5 using the same designer instructions, with no checker, no revision and no blind solver. Each reply was then judged by the deterministic checker (every clue true in the author's solution, exactly one solution, enough variety).",
- "underlock": "The full pipeline: designer, deterministic checker with redundant-clue pruning, blind solver agent, one revision (two for Master). Counts come from live-riddle-stress.json.",
- "baselineResult": {
-  "attempts": 18,
-  "valid": 16,
-  "validShare": 0.89,
+ "baseline": "One plain chat turn to external/opus-5-5 per riddle, using the same designer instructions, with no checker, no revision and no solver. Each reply was judged by the deterministic checker (every clue true in the author's solution, exactly one solution, enough variety). Each structurally valid riddle was then given to a separate blind solver (external/sonnet-5-5) that sees only the clue text, to test whether it can be solved from its wording.",
+ "underlock": "The full pipeline. Counts come from live-riddle-stress.json (runs A to D).",
+ "chatResult": {
+  "riddles": 30,
+  "valid": 23,
+  "validAndSolvableFromWords": 22,
+  "validButNotSolvableFromWords": 1,
+  "brokenOrUnsolvable": 8,
   "logic": {
-   "attempts": 12,
-   "valid": 10
+   "riddles": 24,
+   "brokenOrUnsolvable": 8
   },
   "masterLogic": {
-   "attempts": 4,
-   "valid": 2
+   "riddles": 12,
+   "brokenOrUnsolvable": 5
   },
-  "avgSeconds": 32.6,
-  "invalidReasons": [
-   "The clues allow more than one solution (for example Petra could also be in position 3; Sil",
-   "The clues allow more than one solution (for example Silas could also be in position 3; Edm"
-  ]
+  "avgSecondsPerReply": 37.7
  },
  "underlockResult": {
-  "requests": 28,
-  "riddlesPublished": 21,
-  "publishedValidShare": 1.0,
-  "requestSuccessShare": 0.75,
-  "avgSecondsPerPublished": 53.3
+  "requests": 36,
+  "riddlesPublished": 29,
+  "brokenOrUnsolvableShown": 0,
+  "avgSecondsPerRequest": 68.2,
+  "secondsPerPublishedRiddle": 84.6,
+  "costUsdPerPublishedRiddle": 0.203,
+  "afterFixes": {
+   "logicRequests": 21,
+   "logicPublished": 18,
+   "masterRequests": 15,
+   "masterPublished": 12
+  }
  },
  "rows": [
   {
    "kind": "logic",
    "diff": "hard",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 28.1
+   "chatSecs": 34.8,
+   "solverAttempts": 1,
+   "totalSecs": 42.7
   },
   {
    "kind": "logic",
    "diff": "hard",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 30
+   "chatSecs": 39.5,
+   "solverAttempts": 1,
+   "totalSecs": 43.9
   },
   {
    "kind": "logic",
    "diff": "hard",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 31.2
+   "chatSecs": 36,
+   "solverAttempts": 1,
+   "totalSecs": 44.4
   },
   {
    "kind": "logic",
    "diff": "hard",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 45.8
+   "chatSecs": 50.4,
+   "solverAttempts": 1,
+   "totalSecs": 54.8
+  },
+  {
+   "kind": "logic",
+   "diff": "hard",
+   "valid": false,
+   "solvable": null,
+   "reason": "The clues allow more than one solution (for example Lichen could also be in posi",
+   "chatSecs": 36.4,
+   "totalSecs": 36.4
+  },
+  {
+   "kind": "logic",
+   "diff": "hard",
+   "valid": true,
+   "solvable": true,
+   "reason": "",
+   "chatSecs": 32.7,
+   "solverAttempts": 1,
+   "totalSecs": 38.3
   },
   {
    "kind": "logic",
    "diff": "expert",
-   "verdict": "valid",
-   "reason": "",
-   "secs": 34.7
+   "valid": false,
+   "solvable": null,
+   "reason": "The clues allow more than one solution (for example Whistling could also be in p",
+   "chatSecs": 41.2,
+   "totalSecs": 41.2
   },
   {
    "kind": "logic",
    "diff": "expert",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 40.3
+   "chatSecs": 46.4,
+   "solverAttempts": 1,
+   "totalSecs": 50.8
   },
   {
    "kind": "logic",
    "diff": "expert",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 40.5
+   "chatSecs": 38.9,
+   "solverAttempts": 1,
+   "totalSecs": 47.1
   },
   {
    "kind": "logic",
    "diff": "expert",
-   "verdict": "valid",
+   "valid": false,
+   "solvable": null,
+   "reason": "The clues allow more than one solution (for example Mirror could also be in posi",
+   "chatSecs": 33.1,
+   "totalSecs": 33.1
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 37.1
+   "chatSecs": 48.2,
+   "solverAttempts": 1,
+   "totalSecs": 56.5
   },
   {
    "kind": "logic",
-   "diff": "master",
-   "verdict": "invalid",
-   "reason": "The clues allow more than one solution (for example Petra could also be in position 3; Sil",
-   "secs": 45
-  },
-  {
-   "kind": "logic",
-   "diff": "master",
-   "verdict": "valid",
+   "diff": "expert",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 49.5
+   "chatSecs": 46.4,
+   "solverAttempts": 1,
+   "totalSecs": 64
   },
   {
    "kind": "logic",
    "diff": "master",
-   "verdict": "invalid",
-   "reason": "The clues allow more than one solution (for example Silas could also be in position 3; Edm",
-   "secs": 47.7
+   "valid": false,
+   "solvable": null,
+   "reason": "The clues allow more than one solution (for example Ingram could also be in posi",
+   "chatSecs": 41.7,
+   "totalSecs": 41.7
   },
   {
    "kind": "logic",
    "diff": "master",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 40.1
+   "chatSecs": 56.6,
+   "solverAttempts": 1,
+   "totalSecs": 64.2
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "valid": true,
+   "solvable": true,
+   "reason": "",
+   "chatSecs": 48.9,
+   "solverAttempts": 1,
+   "totalSecs": 61.3
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "valid": false,
+   "solvable": null,
+   "reason": "The clues allow more than one solution (for example Hourglass could also be in p",
+   "chatSecs": 35,
+   "totalSecs": 35
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "valid": false,
+   "solvable": null,
+   "reason": "The clues allow more than one solution (for example Medal could also be in posit",
+   "chatSecs": 46.6,
+   "totalSecs": 46.6
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "valid": true,
+   "solvable": true,
+   "reason": "",
+   "chatSecs": 50,
+   "solverAttempts": 1,
+   "totalSecs": 59.7
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "valid": true,
+   "solvable": true,
+   "reason": "",
+   "chatSecs": 36.4,
+   "solverAttempts": 2,
+   "totalSecs": 62.9
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "valid": true,
+   "solvable": true,
+   "reason": "",
+   "chatSecs": 51,
+   "solverAttempts": 1,
+   "totalSecs": 59.9
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "valid": true,
+   "solvable": false,
+   "reason": "",
+   "chatSecs": 56.2,
+   "solverAttempts": 4,
+   "totalSecs": 168.8
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "valid": true,
+   "solvable": true,
+   "reason": "",
+   "chatSecs": 42.7,
+   "solverAttempts": 1,
+   "totalSecs": 47.9
   },
   {
    "kind": "liars",
    "diff": "hard",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 19.3
+   "chatSecs": 10.7,
+   "solverAttempts": 1,
+   "totalSecs": 15.4
   },
   {
    "kind": "liars",
    "diff": "hard",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 13.7
+   "chatSecs": 12.2,
+   "solverAttempts": 1,
+   "totalSecs": 17.1
   },
   {
    "kind": "liars",
    "diff": "expert",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 12.2
-  },
-  {
-   "kind": "liars",
-   "diff": "master",
-   "verdict": "valid",
-   "reason": "",
-   "secs": 16.6
-  },
-  {
-   "kind": "liars",
-   "diff": "master",
-   "verdict": "valid",
-   "reason": "",
-   "secs": 19.5
+   "chatSecs": 11.6,
+   "solverAttempts": 1,
+   "totalSecs": 16.4
   },
   {
    "kind": "liars",
    "diff": "expert",
-   "verdict": "valid",
+   "valid": true,
+   "solvable": true,
    "reason": "",
-   "secs": 35.3
+   "chatSecs": 12.4,
+   "solverAttempts": 1,
+   "totalSecs": 16.8
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "valid": true,
+   "solvable": true,
+   "reason": "",
+   "chatSecs": 53.9,
+   "solverAttempts": 1,
+   "totalSecs": 64.5
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "valid": false,
+   "solvable": null,
+   "reason": "The clues allow more than one solution (for example Fenna could also be in posit",
+   "chatSecs": 51.5,
+   "totalSecs": 51.5
+  },
+  {
+   "kind": "liars",
+   "diff": "master",
+   "valid": true,
+   "solvable": true,
+   "reason": "",
+   "chatSecs": 14.3,
+   "solverAttempts": 1,
+   "totalSecs": 18.9
+  },
+  {
+   "kind": "liars",
+   "diff": "master",
+   "valid": true,
+   "solvable": true,
+   "reason": "",
+   "chatSecs": 14.6,
+   "solverAttempts": 1,
+   "totalSecs": 20
   }
  ],
+ "earlierRun": {
+  "note": "An earlier, smaller chat run (18 riddles, validity only, no solver) gave 16 valid; kept for reference.",
+  "riddles": 18,
+  "valid": 16
+ },
  "caveats": [
-  "Both arms used the same detailed designer prompt, so the baseline is stronger than a casual chat request.",
-  "Underlock's counts include early runs made before a JSON-parsing fix; later runs succeeded more often.",
-  "The baseline checks validity only; it does not test whether a solver can actually solve the riddle."
+  "Both arms used the same detailed designer prompt, so the chat arm is stronger than a casual request.",
+  "The checker that judges the riddles is the same one Underlock uses to decide what to publish, so Underlock's zero broken riddles shown is true by construction; the informative numbers are how often unchecked chat riddles were broken and what the checking costs.",
+  "Underlock's early runs (A) predate a JSON-parsing fix; runs B to D follow the fixes.",
+  "Samples are small."
  ]
 }

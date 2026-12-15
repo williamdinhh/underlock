@@ -23,7 +23,7 @@ export function LogicRiddle({ board, summary, source, onComplete, onAnother }: {
   const [violated, setViolated] = useState<number[]>([]);
   const [hints, setHints] = useState<string[]>([]);
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [feedback, setFeedback] = useState('Read a clue, then pick a value for a cell. A clue you tap gets crossed off.');
+  const [feedback, setFeedback] = useState('');
   const [solved, setSolved] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,7 +61,7 @@ export function LogicRiddle({ board, summary, source, onComplete, onAnother }: {
     setBusy(true);
     try {
       const data = await call('/api/logic-hint', { boardId: board.id, grid });
-      setHints(previous => [...previous, data.text]); setHintsUsed(data.used); setFeedback(data.text);
+      setHints(previous => [...previous, data.text]); setHintsUsed(data.used); setFeedback('');
     } catch (error) { setFeedback(error instanceof Error ? error.message : 'Could not load a hint.'); }
     finally { setBusy(false); }
   }
@@ -75,8 +75,8 @@ export function LogicRiddle({ board, summary, source, onComplete, onAnother }: {
 
   return <section className="logic-board" aria-label="Logic riddle">
     <header className="logic-header">
-      <p className="challenge-kicker">Logic riddle · {cap(board.difficulty)}{source === 'bank' ? ' · Workshop bank' : ''}</p>
-      <h3>{board.title}</h3>
+      <div className="board-title"><h3>{board.title}</h3><span>{cap(board.difficulty)}</span></div>
+      {source === 'bank' && <p className="board-source">From the workshop bank.</p>}
       <p className="logic-story">{board.story}</p>
     </header>
     <div className="logic-layout">
@@ -116,7 +116,7 @@ export function LogicRiddle({ board, summary, source, onComplete, onAnother }: {
         <p className="logic-feedback" role="status">{feedback}</p>
       </div>
     </div>
-    {hints.length > 0 && <ol className="logic-hints" aria-label="Hints used">{hints.map((text, i) => <li key={i}><strong>Hint {i + 1}</strong> {text}</li>)}</ol>}
+    {hints.length > 0 && <ol className="logic-hints" aria-label="Hints used" aria-live="polite">{hints.map((text, i) => <li key={i}>{text}</li>)}</ol>}
     {solved && !dismissed && <CompletionNotice detail="You cracked the riddle." actionLabel="Another puzzle" onAction={onAnother} onDismiss={() => setDismissed(true)} />}
     {(hintsUsed > 0 || solved) && !walkthrough && <div className="challenge-spoiler"><p>The walkthrough shows the full solution{summary ? ' and how the solver agent reasoned' : ''}.</p><button type="button" disabled={busy} onClick={reveal}>Reveal walkthrough · spoiler</button></div>}
     {walkthrough && <section className="logic-walkthrough" aria-label="Riddle walkthrough">

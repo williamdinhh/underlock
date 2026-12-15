@@ -93,7 +93,7 @@ function stencil(text: string, aspect: number, ink: T.Color) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = ink.getStyle();
-    ctx.font = 'bold ' + Math.round(image.height * .6) + 'px monospace';
+    ctx.font = '600 ' + Math.round(image.height * .6) + 'px ui-sans-serif, system-ui, sans-serif';
     ctx.fillText(text, image.width / 2, image.height / 2, image.width * .96);
   }
   const texture = new T.CanvasTexture(image);
@@ -180,7 +180,7 @@ function deck(root: T.Group, p: Palette, style: number) {
     }
     const badge = box(root, p.inset, 2.06, .22, .029, -1.97, -.20, 2.46, .02);
     badge.castShadow = false;
-    insert(root, new T.PlaneGeometry(1.85, .161), stencil(['', 'DRAFTING TABLE', 'INSTRUMENT TRAY', 'ASSEMBLY BED'][style], 10, p.colors.cream), -1.97, -.20, 2.48).castShadow = false;
+    insert(root, new T.PlaneGeometry(1.85, .161), stencil(['', 'Drafting table', 'Instrument tray', 'Assembly bed'][style], 10, p.colors.cream), -1.97, -.20, 2.48).castShadow = false;
     return;
   }
   box(root, p.dark, 7.76, .31, 4.85, 0, -.66, 0, .13);
@@ -207,7 +207,7 @@ function deck(root: T.Group, p: Palette, style: number) {
   }
   const badge = box(root, p.inset, 2.06, .22, .029, -1.97, -.25, 2.51, .02);
   badge.castShadow = false;
-  insert(root, new T.PlaneGeometry(1.85, .161), stencil('UNDERLOCK  /  MK I', 10, p.colors.cream), -1.97, -.25, 2.53).castShadow = false;
+  insert(root, new T.PlaneGeometry(1.85, .161), stencil('Underlock', 10, p.colors.cream), -1.97, -.25, 2.53).castShadow = false;
 }
 
 function pedestal(root: T.Group, p: Palette, occurrence: number, w = 1.22, depth = 1.05) {

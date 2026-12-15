@@ -21,7 +21,7 @@ export function LiarsRiddle({ board, summary, source, onComplete, onAnother }: {
   const [conflicts, setConflicts] = useState<string[]>([]);
   const [hints, setHints] = useState<string[]>([]);
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [feedback, setFeedback] = useState('Read each statement, then pick what each person is.');
+  const [feedback, setFeedback] = useState('');
   const [solved, setSolved] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -51,7 +51,7 @@ export function LiarsRiddle({ board, summary, source, onComplete, onAnother }: {
     setBusy(true);
     try {
       const data = await call('/api/liars-hint', { boardId: board.id, states });
-      setHints(previous => [...previous, data.text]); setHintsUsed(data.used); setFeedback(data.text);
+      setHints(previous => [...previous, data.text]); setHintsUsed(data.used); setFeedback('');
     } catch (error) { setFeedback(error instanceof Error ? error.message : 'Could not load a hint.'); }
     finally { setBusy(false); }
   }
@@ -65,10 +65,9 @@ export function LiarsRiddle({ board, summary, source, onComplete, onAnother }: {
 
   return <section className="liars-board" aria-label="Truth and lies riddle">
     <header className="liars-header">
-      <p className="challenge-kicker">Truth and lies · {cap(board.difficulty)}{source === 'bank' ? ' · Workshop bank' : ''}</p>
-      <h3>{board.title}</h3>
+      <div className="board-title"><h3>{board.title}</h3><span>{cap(board.difficulty)}</span></div>
+      {source === 'bank' && <p className="board-source">From the workshop bank.</p>}
       <p className="liars-story">{board.story}</p>
-      <p className="liars-rule">Every {board.truthLabel} always tells the truth. Every {board.lieLabel} always lies.</p>
     </header>
     <div className="liars-layout">
       <aside className="liars-statements" aria-label="Statements">
@@ -98,7 +97,7 @@ export function LiarsRiddle({ board, summary, source, onComplete, onAnother }: {
         <p className="liars-feedback" role="status">{feedback}</p>
       </div>
     </div>
-    {hints.length > 0 && <ol className="liars-hints" aria-label="Hints used">{hints.map((text, i) => <li key={i}><strong>Hint {i + 1}</strong> {text}</li>)}</ol>}
+    {hints.length > 0 && <ol className="liars-hints" aria-label="Hints used" aria-live="polite">{hints.map((text, i) => <li key={i}>{text}</li>)}</ol>}
     {solved && !dismissed && <CompletionNotice detail="You cracked the riddle." actionLabel="Another puzzle" onAction={onAnother} onDismiss={() => setDismissed(true)} />}
     {(hintsUsed > 0 || solved) && !walkthrough && <div className="challenge-spoiler"><p>The walkthrough shows the full solution{summary ? ' and how the solver agent reasoned' : ''}.</p><button type="button" disabled={busy} onClick={reveal}>Reveal walkthrough · spoiler</button></div>}
     {walkthrough && <section className="liars-walkthrough" aria-label="Riddle walkthrough">

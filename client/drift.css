@@ -4,7 +4,7 @@
 .drift-heading h1 { margin: 0; }
 .drift-heading p:last-child { max-width: 70ch; margin: var(--s8) 0 0; line-height: 1.55; color: var(--muted); }
 .drift-rink-top, .drift-rink-bottom, .drift-controls-label, .drift-side-heading > span { font: 500 .875rem/1.25rem var(--sans); }
-.drift-score { display: grid; min-width: 84px; padding: var(--s8) var(--s16); text-align: center; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-ctl, 8px); }
+.drift-score { display: grid; min-width: 84px; padding: var(--s8) var(--s16); text-align: center; background: var(--paper); border-radius: var(--r-ctl, 8px); }
 .drift-score span { font-size: .875rem; color: var(--muted); }
 .drift-score strong { font: 600 1.5rem/1.5 var(--sans); font-variant-numeric: tabular-nums; }
 .drift-layout { display: grid; grid-template-columns: minmax(0, min(560px, max(380px, calc(100dvh - 340px)))) minmax(240px, 300px); gap: var(--s24); align-items: start; justify-content: start; }
@@ -19,42 +19,41 @@
 .drift-gate { width: 70%; height: 75%; color: #fff7dc; border-radius: var(--s4); font: 900 clamp(.8rem, 3vw, 1.8rem)/1 var(--sans); }
 .drift-tile-a .drift-gate { background: #ce8e3d; }.drift-tile-b .drift-gate { background: #4b96a9; }.drift-tile.is-open .drift-gate { background: transparent; color: #609e99; }
 .drift-brake-mark { width: 60%; aspect-ratio: 1; border: 2px solid #548b84; border-radius: 50%; color: #447e77; font: 700 clamp(.8rem, 3vw, 1.6rem)/1 var(--sans); }
-.drift-exit-mark { width: 65%; aspect-ratio: 1; border-radius: 30%; background: #d1e887; color: #316250; font: 700 clamp(.8rem, 3vw, 1.6rem)/1 var(--sans); }
+.drift-exit-mark { width: 65%; aspect-ratio: 1; border-radius: var(--s4); background: #d1e887; color: #316250; font: 700 clamp(.8rem, 3vw, 1.6rem)/1 var(--sans); }
 .drift-start-mark { color: #86b7aa; font-size: .75rem; }
 .drift-courier { position: absolute; z-index: 3; aspect-ratio: 1; transform: translate(-50%, -50%); transition: left 105ms linear, top 105ms linear; border: 3px solid #fff8e5; border-radius: 50%; background: #eb7959; display: grid; place-items: center; }
 .drift-courier span { width: 40%; height: 40%; border-radius: 50% 50% 40% 40%; background: #fff3d8; }
 .drift-side-heading > span { color: var(--muted); }
 .drift-side h2 { margin: var(--s8) 0; }
 .drift-side-heading p { color: var(--muted); font-size: .875rem; line-height: 1.43; margin: 0; }
-.drift-progress { margin: var(--s16) 0; border-block: 1px solid var(--line); }
+.drift-progress { margin: var(--s16) 0; }
 .drift-progress div { display: flex; gap: var(--s8); align-items: center; padding: var(--s8) 0; font-size: .875rem; }
-.drift-progress div + div { border-top: 1px solid var(--line); }
-.drift-progress i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-style: normal; color: white; }
+.drift-progress i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: white; }
 .drift-progress i.amber { background: #d89743; }.drift-progress i.blue { background: #529aae; }
 .drift-progress strong { margin-left: auto; color: var(--muted); font-size: .875rem; font-weight: 500; }
 .drift-progress .done strong { color: var(--deep); }
 .drift-legend { display: grid; gap: var(--s8); color: var(--muted); font-size: .875rem; }
-.drift-legend b { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: var(--s8); border-radius: var(--s4); background: var(--mist); color: var(--deep); }
+.drift-legend b { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: var(--s8); color: var(--deep); }
 .drift-controls-label { margin-top: var(--s16); color: var(--muted); }
 .drift-controls-label span { float: right; }
 .drift-pad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); gap: var(--s4); justify-content: center; margin: var(--s8) 0; }
 .drift-pad button { padding: 0; border: 0; border-radius: var(--r-ctl, 8px); background: var(--deep); color: var(--cream); font-size: 1.25rem; font-weight: 600; }
 .drift-pad .up { grid-column: 2; }.drift-pad .left { grid-column: 1; grid-row: 2; }.drift-pad .down { grid-column: 2; grid-row: 2; }.drift-pad .right { grid-column: 3; grid-row: 2; }
-.drift button { cursor: pointer; }.drift button:disabled { opacity: .45; cursor: default; }
+.drift button { cursor: pointer; }.drift button:disabled { opacity: .5; cursor: default; }
 .drift-actions { display: flex; flex-wrap: wrap; gap: var(--s8); }
 .drift-actions button { flex: 1 1 auto; white-space: normal; line-height: 1.25; padding: var(--s8); border: 1px solid var(--control-line); background: var(--paper); color: var(--ink); font-weight: 500; }
 .drift-feedback { min-height: 1.5em; margin: var(--s8) 0 0; font-size: .875rem; font-weight: 500; color: var(--deep); }
 .drift-win { display: grid; gap: var(--s4); padding: var(--s16); margin-top: var(--s8); background: var(--deep); color: var(--cream); border-radius: var(--r-inner, 12px); }
 .drift-win span { font-size: .875rem; }
 .drift-win button { margin-top: var(--s8); border: 0; background: var(--gold); color: var(--ink); font-weight: 600; }
-.drift-mode-status { margin: var(--s16) 0; padding: var(--s8) var(--s16); border-radius: var(--r-ctl, 8px); background: var(--paper); border: 1px solid var(--line); font-size: .875rem; font-weight: 500; line-height: 1.43; }
+.drift-mode-status { margin: var(--s16) 0; padding: var(--s8) var(--s16); border-radius: var(--r-ctl, 8px); background: var(--paper); font-size: .875rem; font-weight: 500; line-height: 1.43; }
 .drift-arrow-outcome { display: block; font-size: .75rem; line-height: 1; text-transform: capitalize; }
 /* Variants swap only the rink palette. */
 .drift-switchback .drift-rink-wrap { background: #755144; }
 .drift-switchback .drift-rink { background: #e7c6a9; border-color: #f4dfc4; }
 .drift-switchback .drift-tile { background: #efd6bd; border-color: rgb(105 61 45 / .13); }
 .drift-switchback .drift-tile-wall { background: #956d5a; border-color: #a77e68; }
-.drift-switchback .drift-tile-brake .drift-brake-mark { border-radius: 25%; background: #a66449; border-color: #814b3b; color: #fff5de; }
+.drift-switchback .drift-tile-brake .drift-brake-mark { border-radius: var(--s4); background: #a66449; border-color: #814b3b; color: #fff5de; }
 .drift-echo .drift-rink-wrap { background: #51456f; }
 .drift-echo .drift-rink { background: #c6bcdf; border-color: #e3dbf4; }
 .drift-echo .drift-tile { background: #dcd5ee; border-color: rgb(77 64 113 / .12); }

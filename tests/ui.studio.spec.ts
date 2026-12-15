@@ -173,5 +173,5 @@ test('puzzle finder opens a dialog and returns focus to the active puzzle worksp
   await expect(finder).toBeHidden();
   await expect(page.getByRole('button',{name:'Find my puzzle'})).toBeFocused();
   await expect(page.getByRole('heading',{name:'The Token Press'})).toBeVisible();
-  await expect(page.locator('.move-count')).toHaveText(/01 MOVE/);
+  await expect(page.locator('.move-count')).toHaveText(/01 move/);
 });

@@ -23,16 +23,16 @@
 .challenge-marks { border: 0; padding: 0; margin: var(--s16) 0 0; }
 .challenge-marks legend { margin-bottom: var(--s8); }
 .challenge-marks div { display: flex; flex-wrap: wrap; gap: var(--s8); }
-.challenge-marks label { display: flex; align-items: center; gap: var(--s4); padding: var(--s4) var(--s8); background: var(--oat); }
+.challenge-marks label { display: flex; align-items: center; gap: var(--s4); padding: var(--s4) var(--s8); }
 .challenge-answer span { display: block; font-weight: 400; color: var(--muted); margin: var(--s4) 0 var(--s8); }
 .challenge-run { align-items: center; margin-top: var(--s24); padding: var(--s16); }
 .challenge-run p { margin: var(--s4) 0 0; font-size: .875rem; }
 .challenge-status, .challenge-error { padding: var(--s8) 0 0; margin: 0; }
-.challenge-replay { margin-top: var(--s24); padding-top: var(--s24); border-top: 1px solid var(--line); }
+.challenge-replay { margin-top: var(--s32); }
 .challenge-replay-heading > span { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .challenge-replay > p { margin: var(--s16) 0; }
 .challenge-steps { list-style: none; padding: 0; margin: var(--s16) 0; }
-.challenge-steps li { display: flex; gap: var(--s16); padding: var(--s16) 0; border-top: 1px solid var(--line); }
+.challenge-steps li { display: flex; gap: var(--s16); padding: var(--s16) 0; }
 .challenge-steps li > span { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .challenge-steps p { margin: var(--s4) 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .challenge-steps small { color: var(--deep); font-weight: 600; }
@@ -42,7 +42,7 @@
 .replay-frame small { font-weight: 600; color: var(--deep); }
 .replay-placement { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s8); margin-block: var(--s8); }
 .replay-signals { display: flex; flex-wrap: wrap; gap: var(--s8); margin-block: var(--s8); }
-.replay-placement span, .replay-signals span { background: var(--mist); padding: var(--s4) var(--s8); overflow-wrap: anywhere; }
+.replay-placement span, .replay-signals span { overflow-wrap: anywhere; }
 .challenge-create-intro { display: block; }
 .challenge-create-intro p:last-child { color: var(--muted); margin: var(--s8) 0 0; }
 .challenge-create-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; }
@@ -59,7 +59,7 @@
 .code-lock span { display: grid; place-items: center; }
 .code-table-wrap { overflow-x: auto; margin-top: var(--s24); }
 .code-table { width: 100%; border-collapse: collapse; text-align: left; }
-.code-table th, .code-table td { padding: var(--s8) var(--s16); border-bottom: 1px solid rgb(250 246 238 / .24); }
+.code-table th, .code-table td { padding: var(--s8) var(--s16); }
 .code-clue-number { font-size: .875rem; margin-right: var(--s8); }
 .hint-panel, .deduction-walkthrough, .coach-panel { margin-top: var(--s24); padding: var(--s24); }
 .hint-heading, .coach-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--s16); }
@@ -88,7 +88,7 @@
 .challenge-content-status { min-width: 0; }
 .challenge-content-status:empty { display: none; }
 .challenge-content-status :is(.code-board, .assembly-board, .drift, .number-grid-game) { margin-top: 0; }
-.challenge-content-status :is(.hint-panel, .deduction-walkthrough) { padding: var(--s24) 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.challenge-content-status :is(.hint-panel, .deduction-walkthrough) { padding: var(--s24) 0 0; border-radius: 0; background: none; }
 @media (max-width: 650px) {
   .challenge-clues { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .challenge-work { grid-template-columns: 1fr; gap: 0; }

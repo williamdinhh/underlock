@@ -53,5 +53,5 @@ test('inspecting separates the 3D parts without remounting them or changing play
   await inspect.click();
   await expect(inspect).toHaveAttribute('aria-pressed','false');
   await expect.poll(() => anchor.getAttribute('style')).toBe(initial);
-  await expect(page.locator('.move-count')).toHaveText(/01 MOVE/);
+  await expect(page.locator('.move-count')).toHaveText(/01 move/);
 });

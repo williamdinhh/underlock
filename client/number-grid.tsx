@@ -85,7 +85,6 @@ export function NumberGrid({onComplete}: {onComplete:()=>void}) {
     setMessage(`Look at row ${rowOf(index) + 1}, column ${columnOf(index) + 1}. ${available.length === 1 ? `Only ${available[0]} fits` : `Try narrowing these options: ${available.join(', ')}`} using its row, column, and box.`);
   }
   return <section className="number-grid-game" aria-label="Number grid puzzle">
-    <p className="number-grid-kicker">NUMBER GRID</p>
     <h1 tabIndex={-1}>The Number Garden</h1>
     <p>Fill every row, column, and 2 × 2 box with the numbers 1 through 4.</p>
     <div className="number-grid-layout">

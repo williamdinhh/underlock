@@ -44,7 +44,7 @@ test('an Expert Balance profile opens a pressure regulator with a visible first 
   const openingMove = popup.getByRole('button', { name: 'Try an opening move' });
   await expect(openingMove).toContainText('Pump pressure');
   await openingMove.click();
-  await expect(popup).toContainText('01 MOVE');
+  await expect(popup).toContainText('01 move');
 });
 
 test('skipping the quiz keeps the default puzzle and does not ask again on reload', async ({ page }) => {
