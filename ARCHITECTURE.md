@@ -79,7 +79,7 @@ graph TD
 ```sh
 npm ci && npm start         # build + serve http://127.0.0.1:4173
 npm run check               # tsc --noEmit
-npm test                    # Node tests (85+)
+npm test                    # 94 Node tests
 npm run test:e2e            # Playwright (offline, builds app)
 npm run eval:fixture        # scripted eval; eval:live spends model budget
 node scripts/package.mjs submission/underlock-final.zip   # submission ZIP

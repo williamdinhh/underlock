@@ -171,7 +171,7 @@ Six ideas that shape the page, each tied to something Underlock already does.
 
 React owns the accessible controls, dialogs, and server snapshots. A direct Three.js renderer owns hit-testing, projected labels, the tabletop and first-person cameras, and demand-only frames. The Web Audio cues use generated oscillators. Shared CSS links from the HTML entry so the no-script guide is styled. Use dynamic viewport units for viewport-relative height. Node serves the built assets. Test via `npm run check`, `npm run build`, and `npm run test:e2e`.
 
-**Redesigned flat 2026-12-15 per owner feedback.** **Verified for the warm theme:** typecheck and production build, 40 Node tests, and 11 Chromium tests. The browser checks cover the authored OKLCH contrast pairs, visible focus and 44px targets at phone widths, reduced motion, the styled no-script guide, actual pointer and touch play on both seed mechanics, and equivalent exact readings with WebGL disabled.
+**Redesigned flat 2026-12-15 per owner feedback.** **Verified for the current theme:** typecheck and production build, 94 Node tests, and 39 Chromium tests. The browser checks cover the authored OKLCH contrast pairs, visible focus and 44px targets at phone widths, reduced motion, the styled no-script guide, actual pointer and touch play on both seed mechanics, and equivalent exact readings with WebGL disabled.
 
 **Verification scope:** the browser suite covers responsive framing, feedback clearance, touch and keyboard play, reduced motion, and the Puzzle Start dialog. Check the deployed share preview when a public URL is available.
 
