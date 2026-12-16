@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { echoSteeringReversed, moveDrift, routeDrift, startDrift, type DriftBoard, type DriftDirection, type DriftState } from '../shared/drift.ts';
 import { CompletionNotice } from './puzzle-progress.tsx';
+import { recordTally } from './play-tally.ts';
 import './drift.css';
 
 const arrows: Record<DriftDirection, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -81,6 +82,7 @@ export function DriftCourier({ board, onNew, onComplete }: { board: DriftBoard; 
   }
   function reset() { restore(startDrift(board)); setHistory([]); }
   function showHint() {
+    recordTally('movement','hints');
     const route = routeDrift(board, stateRef.current);
     setHint(route?.length ? `Try ${variant === 'glide' ? 'sliding' : 'pressing'} ${route[0]} ${arrows[route[0]]}.` : 'No route from here. Try undo or reset.');
   }

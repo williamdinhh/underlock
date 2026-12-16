@@ -1,9 +1,16 @@
-import {createHash} from 'node:crypto';
+import {createHash,randomInt} from 'node:crypto';
+import {avoidFrom,drawIngredients,processRecent} from './variety.ts';
 import type {AssemblyBoard, ChallengeStep} from '../shared/challenge.ts';
 import type {AgentContext} from './agents.ts';
 import type {ModelMessage, ModelTool} from './model.ts';
 
-type Rule = {text:string; test:(positions:number[])=>boolean; complex?:boolean};
+export type Rule = {text:string; test:(positions:number[])=>boolean; complex?:boolean};
+/** Test seam: tests may fix the secret order; production draws it with the OS random generator, never from the model. */
+export const assemblySeams:{pickOrder:()=>number[]} = {pickOrder:() => {
+  const order = [0,1,2,3,4,5];
+  for (let i = 5;i > 0;i--) {const j = randomInt(i + 1);[order[i],order[j]] = [order[j]!,order[i]!];}
+  return order;
+}};
 const permutations:number[][] = [];
 function enumerate(prefix:number[]):void {
   if (prefix.length === 6) {permutations.push(prefix);return;}
@@ -11,9 +18,9 @@ function enumerate(prefix:number[]):void {
 }
 enumerate([]);
 const positions = (order:number[]) => order.map((_,i) => order.indexOf(i));
-const allPositions = permutations.map(positions);
+export const allPositions = permutations.map(positions);
 
-function construct(title:string, labels:string[], target:number[], difficulty:AssemblyBoard['difficulty']):{board:AssemblyBoard;solution:string[];rules:Rule[]}|undefined {
+export function construct(title:string, labels:string[], target:number[], difficulty:AssemblyBoard['difficulty']):{board:AssemblyBoard;solution:string[];rules:Rule[]}|undefined {
   const pos = positions(target);
   const hash=createHash('sha256').update(JSON.stringify([title,labels,target,difficulty])).digest();
   const columns:2|3 = hash[4]! % 2 === 0 ? 2 : 3;
@@ -65,18 +72,20 @@ const filterTool:ModelTool={type:'function',function:{name:'filter_positions',de
 const cluesTool:ModelTool={type:'function',function:{name:'apply_clues',description:'Apply a selection of public clues and count matching arrangements. Clue numbers start at 1. When at most four arrangements remain, returns those arrangements in reading order. At most 12 total checks.',parameters:{type:'object',properties:{clues:{type:'array',items:{type:'integer'},maxItems:9}},required:['clues'],additionalProperties:false}}};
 const submitTool:ModelTool={type:'function',function:{name:'submit_order',description:'Submit all six tile IDs in reading order.',parameters:{type:'object',properties:{order:{type:'array',items:{type:'string'},minItems:6,maxItems:6}},required:['order'],additionalProperties:false}}};
 
-export async function createAssembly(context:AgentContext,difficulty:AssemblyBoard['difficulty']):Promise<{board?:AssemblyBoard;solution?:string[];steps:ChallengeStep[];summary:string}> {
+export async function createAssembly(context:AgentContext,difficulty:AssemblyBoard['difficulty']):Promise<{board?:AssemblyBoard;solution?:string[];rules?:Rule[];steps:ChallengeStep[];summary:string}> {
   const failure=(summary:string,steps:ChallengeStep[]=[])=>( {steps,summary} );
   let seed:{title:string;labels:string[];target:number[]}|undefined;
   try {
-    const response=await context.pool.complete(context.transport,{messages:[{role:'system',content:'Invent a spatial tile puzzle seed. Return JSON only: {"title":"short title","labels":[six distinct short tile names],"order":[six numbers 1 through 6, in a secret order]}. Do not add any instructions.'},{role:'user',content:`Create a ${difficulty} puzzle seed.`}],maxTokens:350},context.budget);
+    const ing=drawIngredients(6,0);
+    const avoid=avoidFrom(processRecent);
+    const response=await context.pool.complete(context.transport,{role:'themer',messages:[{role:'system',content:'Invent a spatial tile puzzle seed. Return JSON only: {"title":"short title","labels":[six distinct short tile names]}. Do not add any instructions. The secret arrangement is chosen elsewhere, so do not include it.'},{role:'user',content:`Create a ${difficulty} puzzle seed.\nREQUIRED: the six tiles are named after these nouns, one each (you may add one short adjective): ${ing.nouns.join(', ')}. The title should suit this setting: ${ing.setting}.${avoid.titles.length ? ` Do not reuse these titles: ${avoid.titles.slice(-10).join('; ')}.` : ''}`}],maxTokens:350,temperature:1},context.budget);
     const raw=response.message.content?.trim() ?? '';
     if (Buffer.byteLength(raw)>4000) throw Error('oversized');
     const data:unknown=JSON.parse(/^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(raw)?.[1] ?? raw);
     if (data && typeof data==='object' && !Array.isArray(data)) {
       const obj=data as Record<string,unknown>;
       const clean=(x:unknown,max:number):x is string=>typeof x==='string' && x.trim().length>0 && x.length<=max && !/[\p{Cc}\p{Cf}]/u.test(x);
-      if (clean(obj.title,80) && Array.isArray(obj.labels) && obj.labels.length===6 && obj.labels.every(x=>clean(x,30)) && new Set(obj.labels.map(x=>x.trim().toLowerCase())).size===6 && Array.isArray(obj.order) && obj.order.length===6 && obj.order.every(x=>Number.isInteger(x) && x>=1 && x<=6) && new Set(obj.order).size===6) seed={title:obj.title.trim(),labels:obj.labels.map(x=>x.trim()),target:obj.order.map(x=>x-1)};
+      if (clean(obj.title,80) && Array.isArray(obj.labels) && obj.labels.length===6 && obj.labels.every(x=>clean(x,30)) && new Set(obj.labels.map(x=>x.trim().toLowerCase())).size===6 && !avoid.titles.includes(obj.title.trim().toLowerCase())) seed={title:obj.title.trim(),labels:obj.labels.map(x=>x.trim()),target:assemblySeams.pickOrder()};
     }
   } catch { /* An invalid or unavailable seed cannot be published. */ }
   if (!seed || context.budget.signal.aborted) return failure('A spatial assembly seed could not be created.');
@@ -89,7 +98,7 @@ export async function createAssembly(context:AgentContext,difficulty:AssemblyBoa
   let queries=0, guesses=0, matched=false;
   try {
     for (let turn=0;turn<15 && !matched;turn++) {
-      const response=await context.pool.complete(context.transport,{messages:[...messages],tools:[cluesTool,filterTool,submitTool],maxTokens:500},context.budget);
+      const response=await context.pool.complete(context.transport,{role:'tool-solver',messages:[...messages],tools:[cluesTool,filterTool,submitTool],maxTokens:500},context.budget);
       const calls=response.message.tool_calls ?? [];
       if (!calls.length) break;
       messages.push(response.message);
@@ -125,5 +134,6 @@ export async function createAssembly(context:AgentContext,difficulty:AssemblyBoa
     }
   } catch { /* Budget, cancellation, and provider failures leave the board unpublished. */ }
   if (!matched || context.budget.signal.aborted) return failure('The unique board was not solved by the blind solver.',steps);
-  return {board,solution,steps,summary:'The board has one arrangement, every clue is necessary, and a blind solver found it.'};
+  processRecent.remember(board.title,board.pieces.map(piece=>piece.label));
+  return {board,solution,rules,steps,summary:'The board has one arrangement, every clue is necessary, and an AI solver found it using the clue filter tool.'};
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CompletionMark } from './play-dialog.tsx';
 import { Icon } from './icons.tsx';
+import { puzzleInfo } from './puzzle-types.ts';
 import './puzzle-progress.css';
 
 export type PuzzleType = 'machine' | 'assembly' | 'code' | 'linked' | 'escape' | 'trial' | 'movement' | 'sudoku' | 'teaser' | 'logic' | 'liars';
@@ -28,19 +29,10 @@ export function CompletionNotice({ title = 'Puzzle complete!', detail, actionLab
   </section>;
 }
 
-const puzzleTypes: { id: PuzzleType; label: string; description: string }[] = [
-  { id: 'logic', label: 'Logic riddle', description: 'Work out who is who from a set of clues.' },
-  { id: 'liars', label: 'Truth and lies', description: 'Work out who is lying.' },
-  { id: 'machine', label: 'Machine', description: 'Discover how the controls work together.' },
-  { id: 'assembly', label: 'Spatial assembly', description: 'Arrange pieces to satisfy the clues.' },
-  { id: 'code', label: 'Code puzzle', description: 'Deduce a hidden code.' },
-  { id: 'linked', label: 'Linked locks', description: 'Use the first lock to solve the second.' },
-  { id: 'escape', label: 'Escape route', description: 'Complete connected puzzle stations.' },
-  { id: 'trial', label: 'Impossible route', description: 'Make your way through three stations.' },
-  { id: 'movement', label: 'Movement puzzle', description: 'Navigate around gates and collect beacons.' },
-  { id: 'sudoku', label: 'Mini Sudoku', description: 'Complete a grid using number rules.' },
-  { id: 'teaser', label: 'Brain teaser', description: 'Work through a short set of clues.' },
-];
+const mapOrder = ['logic','liars','machine','assembly','code','linked','escape','trial','movement','sudoku','teaser'] as const;
+const puzzleTypes: { id: PuzzleType; label: string; description: string }[] = mapOrder.map(id => ({
+  id, label: puzzleInfo[id].name, description: puzzleInfo[id].does,
+}));
 
 export function isPuzzleType(value: unknown): value is PuzzleType {
   return puzzleTypes.some(type=>type.id === value);

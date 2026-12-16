@@ -22,7 +22,7 @@ async function solveTeaser(context:AgentContext, input:Extract<ChallengeInput,{m
   let matched = false;
   try {
     for (let turn=0; turn<3 && !matched; turn++) {
-      const response = await context.pool.complete(context.transport,{messages:[...messages],tools:[guessTool],maxTokens:300},context.budget);
+      const response = await context.pool.complete(context.transport,{role:'solver',messages:[...messages],tools:[guessTool],maxTokens:300},context.budget);
       const calls = response.message.tool_calls ?? [];
       if (!calls.length) break;
       messages.push(response.message);
@@ -63,7 +63,7 @@ async function solveTeaser(context:AgentContext, input:Extract<ChallengeInput,{m
   return {status:'unsolved',steps,...(answer ? {answer} : {}),summary:expected ? 'The solver did not match the private answer.' : 'The solver did not submit an answer.'};
 }
 
-export async function solveChallenge(context:AgentContext,input:ChallengeInput,options:{brief:Brief;routing?:ModelRouting;excludedSignatures?:ReadonlySet<string>}):Promise<{result:ChallengeResult;accepted?:PuzzleSpec}> {
+export async function solveChallenge(context:AgentContext,input:ChallengeInput,options:{brief:Brief;routing?:ModelRouting;excludedSignatures?:ReadonlySet<string>}):Promise<{result:ChallengeResult;accepted?:PuzzleSpec;howToPlay?:string}> {
   if (input.mode === 'teaser') return {result:await solveTeaser(context,input)};
   if (input.mode === 'machine') {
     const checked = validateSpec(input.spec);
@@ -80,6 +80,6 @@ export async function solveChallenge(context:AgentContext,input:ChallengeInput,o
     routing:options.routing,excludedSignatures:options.excludedSignatures,
     onAcceptedReplay:replay => steps.push(...replay.map(({label,game}) => ({label,game,observation:game.observation.message}))),
   });
-  if (candidate.accepted && !context.budget.signal.aborted) return {result:{status:'verified',steps,summary:`A generated machine passed validation and blind playtesting in ${candidate.accepted.blindActions} actions.`},accepted:candidate.accepted.spec};
+  if (candidate.accepted && !context.budget.signal.aborted) return {result:{status:'verified',steps,summary:`A generated machine passed validation and blind playtesting in ${candidate.accepted.blindActions} actions.`},accepted:candidate.accepted.spec,howToPlay:candidate.accepted.howToPlay};
   return {result:{status:'unsolved',steps:[],summary:'No generated machine passed validation and blind playtesting.'}};
 }

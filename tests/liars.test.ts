@@ -6,6 +6,10 @@ import {checkLiarsDraft,contradictedSpeakers,createLiars,isLiarsSolved,liarsHint
 import type {LiarsPuzzle} from '../server/liars.ts';
 import {ModelBudget,ModelPool} from '../server/model.ts';
 import type {ModelRequest,ModelResponse,ModelTransport} from '../server/model.ts';
+import {beforeEach} from 'node:test';
+import {processRecent} from '../server/variety.ts';
+beforeEach(() => processRecent.clear());
+
 
 const hard = liarsBank[0]!.puzzle;
 
@@ -136,6 +140,98 @@ test('hints cap at three', () => {
   const workshop = new Workshop();
   const {id} = workshop.session();
   const board = workshop.practiceLiars(id).liars!;
-  for (let i = 0;i < 5;i++) assert.ok(workshop.hintLiars(id,board.id!).used <= 3);
-  assert.equal(workshop.hintLiars(id,board.id!).used,3);
+  for (let i = 1;i <= 3;i++) assert.equal(workshop.hintLiars(id,board.id!).used,i);
+  assert.throws(() => workshop.hintLiars(id,board.id!),{status:429,message:'No more hints. Open the walkthrough.'});
+});
+
+const NO_CHECKS = {status:429,message:'No checks left. Use a hint or open the walkthrough.'};
+const wrongStates = (puzzle:LiarsPuzzle) => puzzle.solution.map(v => v ? 0 : 1);
+/** Practice riddles are served in random order, so draw until the wanted one comes up. */
+function practiceAt(workshop:Workshop,id:string,index:number) {
+  const wanted = liarsBank[index]!;
+  for (let i = 0;i < 200;i++) {
+    const board = workshop.practiceLiars(id).liars!;
+    if (index === liarsBank.length - 1 && wanted.difficulty !== 'hard' && wanted.difficulty !== 'expert') {
+      if (board.difficulty === wanted.difficulty) return board;
+    } else if (board.title === wanted.puzzle.title && board.difficulty === wanted.difficulty) return board;
+  }
+  throw new Error('wanted practice riddle never came up');
+}
+
+test('hard keeps per-speaker detail and unlimited checks', () => {
+  const workshop = new Workshop();
+  const {id} = workshop.session();
+  const board = practiceAt(workshop,id,0);
+  for (let i = 0;i < 20;i++) {
+    const result = workshop.guessLiars(id,board.id!,wrongStates(hard));
+    assert.ok(Array.isArray(result.contradicted) && result.contradicted.length > 0);
+    assert.equal(result.checksLeft,undefined);
+  }
+});
+
+test('expert reveals only how many statements are broken and allows exactly 12 checks', () => {
+  const workshop = new Workshop();
+  const {id} = workshop.session();
+  const board = practiceAt(workshop,id,2);
+  assert.equal(board.difficulty,'expert');
+  const puzzle = liarsBank[2]!.puzzle;
+  assert.throws(() => workshop.revealLiars(id,board.id!),{status:409});
+  const seen:string[] = [];
+  for (let i = 0;i < 12;i++) {
+    const result = workshop.guessLiars(id,board.id!,wrongStates(puzzle));
+    seen.push(JSON.stringify(result));
+    assert.ok(typeof result.brokenCount === 'number' && result.brokenCount > 0);
+    assert.equal(result.checksLeft,11 - i);
+  }
+  assert.ok(!seen.some(text => /contradicted|violated/.test(text)));
+  assert.throws(() => workshop.guessLiars(id,board.id!,wrongStates(puzzle)),NO_CHECKS);
+  const reveal = workshop.revealLiars(id,board.id!);
+  assert.equal(reveal.walkthrough.kind,'liars');
+  assert.ok(!/"rule"|"solution"/.test(JSON.stringify(reveal)));
+});
+
+test('master reveals only matched, allows exactly 5 checks, and hints never name a speaker', () => {
+  const bank = liarsBank as unknown as {difficulty:string;puzzle:LiarsPuzzle}[];
+  bank.push({difficulty:'master',puzzle:bank[2]!.puzzle});
+  try {
+    const workshop = new Workshop();
+    const {id} = workshop.session();
+    const board = practiceAt(workshop,id,bank.length - 1);
+    assert.equal(board.difficulty,'master');
+    const puzzle = bank[2]!.puzzle;
+    const responses:unknown[] = [];
+    const hint = workshop.hintLiars(id,board.id!,wrongStates(puzzle));
+    responses.push(hint);
+    assert.doesNotMatch(hint.text,/statement can't hold/);
+    assert.match(hint.text,/Pick one person/);
+    for (let i = 0;i < 5;i++) {
+      const result = workshop.guessLiars(id,board.id!,wrongStates(puzzle));
+      responses.push(result);
+      assert.deepEqual(Object.keys(result).sort(),['attempts','checksLeft','matched']);
+      assert.equal(result.checksLeft,4 - i);
+    }
+    assert.throws(() => workshop.guessLiars(id,board.id!,wrongStates(puzzle)),NO_CHECKS);
+    responses.push(workshop.hintLiars(id,board.id!,wrongStates(puzzle)));
+    assert.ok(!/violated|contradicted|brokenCount/.test(JSON.stringify(responses)));
+    assert.equal(workshop.revealLiars(id,board.id!).walkthrough.kind,'liars');
+  } finally {bank.pop();}
+});
+
+test('published truth-and-lies riddles shuffle the people and statement order and keep every type', () => {
+  const entry = liarsBank[0]!;
+  const draft = {...entry.puzzle,solution:Object.fromEntries(entry.puzzle.people.map((name,i) => [name,entry.puzzle.solution[i] ? 'truth' : 'lie'])),
+    statements:entry.puzzle.statements.map(s => ({speaker:s.speaker,text:s.text,...s.rule}))};
+  const peopleOrders = new Set<string>();
+  const statementOrders = new Set<string>();
+  for (let run = 0;run < 30;run++) {
+    const checked = checkLiarsDraft(draft,{...liarsShape('hard'),minKinds:3});
+    assert.ok(checked.ok);
+    if (!checked.ok) return;
+    const puzzle = checked.puzzle;
+    peopleOrders.add(puzzle.people.join('|'));
+    statementOrders.add(puzzle.statements.map(s => s.speaker).join('|'));
+    puzzle.people.forEach((name,i) => assert.equal(puzzle.solution[i],entry.puzzle.solution[entry.puzzle.people.indexOf(name)],`${name} changed type`));
+    assert.equal(solveLiars(puzzle.people,puzzle.statements,3).length,1);
+  }
+  assert.ok(peopleOrders.size > 5 && statementOrders.size > 5,'orders should vary between published riddles');
 });

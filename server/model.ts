@@ -16,10 +16,21 @@ export interface ModelTool {
   function: {name:string; description:string; parameters:Record<string,unknown>};
 }
 
+/**
+ * What a model call is for. Local bookkeeping only: it is never sent to the gateway (configuredTransport builds the body field by field).
+ * designer: wrote the puzzle structure and text. themer: supplied only a title or tile names for a structure drawn by code.
+ * solver: blind solver that sees only public text or controls. tool-solver: solver that is handed server tools which filter or route.
+ */
+export type ModelRole = 'designer'|'themer'|'solver'|'tool-solver'|'coach'|'tutor'|'wording'|'reviewer';
+
 export interface ModelRequest {
+  /** Required by convention at every call site; an untagged call is counted as `untagged` and a test fails on it. */
+  role?: ModelRole;
   messages: ModelMessage[];
   tools?: ModelTool[];
   maxTokens: number;
+  /** Optional sampling temperature (0-2). Sent to the gateway only when set. */
+  temperature?: number;
 }
 
 export interface ModelResponse {
@@ -36,6 +47,7 @@ export interface ModelTransport {
 export interface ModelRouting {
   playtestTransport?:ModelTransport;
   complexRevisionTransport?:ModelTransport;
+  tutorTransport?:ModelTransport;
 }
 
 type ModelFailureCode = 'budget'|'process-limit'|'timeout'|'cancelled'|'busy'|'provider'|'rate-limit'|'protocol';
@@ -66,6 +78,7 @@ export class ModelBudget {
   readonly #timer: ReturnType<typeof setTimeout>;
   readonly #maxCalls: number;
   readonly #maxReservedTokens: number;
+  readonly #roles: Record<string,number> = {};
   readonly #stats: ModelStats = {calls:0,dispatched:0,reservedTokens:0,promptTokens:0,completionTokens:0,unreportedUsage:0,reportedCost:0,unreportedCost:0};
 
   constructor({maxCalls,timeoutMs,maxReservedTokens=160_000,signal}:{
@@ -79,6 +92,8 @@ export class ModelBudget {
   }
 
   get stats(): ModelStats { return {...this.#stats}; }
+  /** Calls that passed the budget gate, by declared role. */
+  get roles(): Readonly<Record<string,number>> { return {...this.#roles}; }
   dispose(): void {
     clearTimeout(this.#timer);
     this.#controller.abort(new ModelFailure('cancelled'));
@@ -92,6 +107,7 @@ export class ModelBudget {
     if (request.maxTokens < 1 || request.maxTokens > 8_000 || this.#stats.calls >= this.#maxCalls ||
         this.#stats.reservedTokens + tokens > this.#maxReservedTokens) throw new ModelFailure('budget');
     this.#stats.calls++;
+    this.#roles[request.role ?? 'untagged'] = (this.#roles[request.role ?? 'untagged'] ?? 0) + 1;
     this.#stats.reservedTokens += tokens;
   }
 
@@ -194,6 +210,7 @@ export class ModelPool {
 export const LIVE_LEASE_PORT = 48173;
 export const DEFAULT_MODEL = 'external/opus-5-5';
 const DEFAULT_PLAYTEST_MODEL = 'external/sonnet-5-5';
+const DEFAULT_TUTOR_MODEL = 'external/haiku-5-5';
 
 export function configuredConcurrency():number {
   return Math.max(1, Math.min(2, Math.trunc(Number(process.env.LITELLM_CONCURRENCY?.trim() || '2')) || 1));
@@ -296,6 +313,7 @@ export function configuredTransport(env:NodeJS.ProcessEnv = process.env, model=e
           body:JSON.stringify({
             model,messages:request.messages,max_tokens:request.maxTokens,
             ...(request.tools?.length ? {tools:request.tools} : {}),
+            ...(typeof request.temperature === 'number' && request.temperature >= 0 && request.temperature <= 2 ? {temperature:request.temperature} : {}),
           }),
           redirect:'error',
           signal,
@@ -316,8 +334,10 @@ export function configuredTransport(env:NodeJS.ProcessEnv = process.env, model=e
 export function configuredModelRouting(primary:ModelTransport, env:NodeJS.ProcessEnv = process.env):ModelRouting {
   const forRole = (alias:string|undefined) => alias && alias !== primary.model ? configuredTransport(env,alias) : undefined;
   const playtest = env.LITELLM_PLAYTEST_MODEL?.trim() || (primary.model === DEFAULT_MODEL ? DEFAULT_PLAYTEST_MODEL : undefined);
+  const tutor = env.LITELLM_TUTOR_MODEL?.trim() || (primary.model === DEFAULT_MODEL ? DEFAULT_TUTOR_MODEL : undefined);
   return {
     playtestTransport:forRole(playtest),
     complexRevisionTransport:forRole(env.LITELLM_COMPLEX_MODEL?.trim()),
+    tutorTransport:forRole(tutor),
   };
 }

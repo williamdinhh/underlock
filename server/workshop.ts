@@ -1,5 +1,5 @@
 import {randomInt,randomUUID} from 'node:crypto';
-import type {Difficulty, DifficultyDirection, MechanicPreference, PuzzleProfile, QueueStatus, Snapshot} from '../shared/public.ts';
+import type {Difficulty, DifficultyDirection, MechanicPreference, Origin, PuzzleProfile, QueueStatus, Snapshot} from '../shared/public.ts';
 import type {AssemblyBoard, ChallengeInput, ChallengeResult, ChallengeStep, CodeBoard, CodeCoach, CodeCreation, CodeDeduction, LiarsBoard, LiarsCheck, LiarsStates, LogicBoard, LogicCheck, LogicGrid, StudioDifficulty} from '../shared/challenge.ts';
 import type {Mechanic, PuzzleSpec} from './schema.ts';
 import {DIFFICULTIES} from './schema.ts';
@@ -13,17 +13,28 @@ import {ModelBudget, ModelPool} from './model.ts';
 import type {ModelRouting, ModelStats, ModelTransport} from './model.ts';
 import {createCodeBoard,createLinkedBoard,explainCodeBoard} from './deduction.ts';
 import {createAssembly} from './assembly.ts';
+import type {Rule as AssemblyRule} from './assembly.ts';
+import {buildAssemblyWalkthrough,buildLiarsWalkthrough,buildLogicWalkthrough} from './walkthrough.ts';
+import {askTutor} from './tutor.ts';
+import {checkInput,classify,TutorGuard,TUTOR_REFUSAL} from './tutor-guard.ts';
+import type {TutorSignal} from './tutor-guard.ts';
+import type {Walkthrough} from '../shared/walkthrough.ts';
 import {createEscape} from './escape.ts';
 import {createDrift} from './drift.ts';
 import {createTrial} from './trial.ts';
 import type {TrialLayout,TrialStation} from './trial.ts';
 import {coachCode} from './coach.ts';
-import {createLogic,isSolved,logicHint,logicSignature,publicBoard,validGrid,violatedClues} from './logic.ts';
+import type {RepairSignal} from './repair.ts';
+import {createLogic,solveLogic,isSolved,logicHint,logicSignature,publicBoard,validGrid,violatedClues} from './logic.ts';
 import type {LogicPuzzle} from './logic.ts';
 import {logicBank} from './logic-bank.ts';
-import {contradictedSpeakers,createLiars,isLiarsSolved,liarsHint,liarsPublic,liarsSignature,validStates} from './liars.ts';
+import {contradictedSpeakers,createLiars,solveLiars,isLiarsSolved,liarsHint,liarsPublic,liarsSignature,validStates} from './liars.ts';
 import type {LiarsPuzzle} from './liars.ts';
 import {liarsBank} from './liars-bank.ts';
+import {RecentMemory,ShuffleBag} from './variety.ts';
+import {fixedOrigin,generatedOrigin,stamp,withGuidance} from './provenance.ts';
+import {solveLogicIndependent,solveLiarsIndependent} from './independent.ts';
+import type {Making,OriginOptions,Roles} from './provenance.ts';
 
 const BY_VARIETY:readonly [Mechanic, ...Mechanic[]] = ['hybrid','routing','sequence','balance'];
 const VARIATIONS: Record<Mechanic, readonly string[]> = {
@@ -98,6 +109,31 @@ function codeFingerprint(board:CodeBoard):string {
   return `code:${JSON.stringify(board.clues.map(({digits,inPlace,present}) => [digits,inPlace,present]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))))}`;
 }
 
+/**
+ * Hand-written practice riddles are re-solved by both independent engines the first time they are served, so the
+ * 'engine' and 'second-verifier' labels on a practice puzzle describe a check that really ran in this process.
+ */
+const practiceChecked = new WeakSet<object>();
+function checkedPractice(puzzle:LogicPuzzle|LiarsPuzzle):boolean {
+  if (practiceChecked.has(puzzle)) return true;
+  const ok = 'categories' in puzzle
+    ? solveLogic(puzzle.categories,puzzle.clues.map(clue => clue.rule),2).length === 1 && solveLogicIndependent(puzzle,2).length === 1
+    : solveLiars(puzzle.people,puzzle.statements,2).length === 1 && solveLiarsIndependent(puzzle.people,puzzle.statements,2).length === 1;
+  if (ok) practiceChecked.add(puzzle);
+  return ok;
+}
+const practiceOrigin = ():Origin => ({...fixedOrigin('practice'),verifiedBy:['engine','second-verifier']});
+
+const TUTOR_QUESTIONS = 12;
+const NO_HINTS = 'No more hints. Open the walkthrough.';
+const NO_CHECKS = 'No checks left. Use a hint or open the walkthrough.';
+/** Brute-force prevention for logic and liars boards. Enforced here because the client is untrusted. */
+function checkPolicy(difficulty:StudioDifficulty):{cap?:number;detail:'full'|'count'|'none'} {
+  if (difficulty === 'hard') return {detail:'full'};
+  if (difficulty === 'expert') return {cap:12,detail:'count'};
+  return {cap:5,detail:'none'};
+}
+
 function assemblyFingerprint(board:AssemblyBoard,solution:string[]):string {
   const labels = board.pieces.map(piece => ({label:piece.label,position:solution.indexOf(piece.id)}));
   const escaped = labels.map(({label}) => label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length);
@@ -123,6 +159,8 @@ interface Ready {
   briefKey?:string;
   accepted?:{revised:boolean;blindActions:number;shortestPath:number};
   experience?:Snapshot['experience'];
+  /** Who really made this puzzle and what checked it. Required: a puzzle cannot be staged without saying so. */
+  origin:Origin;
 }
 
 interface Generation {
@@ -131,11 +169,11 @@ interface Generation {
 }
 
 interface LiarsSession {
-  id:string;puzzle:LiarsPuzzle;board:LiarsBoard;steps:ChallengeStep[];attempts:number;hints:number;solved:boolean;readyAt:number;
+  id:string;puzzle:LiarsPuzzle;board:LiarsBoard;steps:ChallengeStep[];attempts:number;hints:number;solved:boolean;readyAt:number;walkthrough?:Walkthrough;revealed?:boolean;questions?:number;
 }
 
 interface LogicSession {
-  id:string;puzzle:LogicPuzzle;board:LogicBoard;steps:ChallengeStep[];attempts:number;hints:number;solved:boolean;readyAt:number;
+  id:string;puzzle:LogicPuzzle;board:LogicBoard;steps:ChallengeStep[];attempts:number;hints:number;solved:boolean;readyAt:number;walkthrough?:Walkthrough;revealed?:boolean;questions?:number;
 }
 
 interface CodeSession {
@@ -156,6 +194,8 @@ interface CodeSession {
 
 interface Room {
   game:ReturnType<typeof createGame>;
+  /** Origin of the machine currently on the 3D bench. Shown through Snapshot.game.provenance. */
+  origin:Origin;
   spec:PuzzleSpec;
   shortestPath:number;
   difficultyOverride?:Difficulty;
@@ -185,6 +225,7 @@ interface Room {
   challengeReady?:Ready;
   challengeJob?:AbortController;
   challengeStartedAt?:number;
+  tutor?:{busy:boolean;lastAt?:number};
   codeBoard?:CodeSession;
   logic?:LogicSession;
   liars?:LiarsSession;
@@ -193,9 +234,11 @@ interface Room {
   lastCodeBoard?:CodeSession;
   assembly?:{
     board:AssemblyBoard;solution:string[];steps:ChallengeStep[];attempts:number;hints:number;solved:boolean;
+    /** Private: the clue rules, kept only so the walkthrough can be rebuilt at reveal time. */
+    rules?:AssemblyRule[];walkthrough?:Walkthrough;revealed?:boolean;questions?:number;
     standalone?:boolean;
     readyAt?:number;
-    finalStation?:{spec:PuzzleSpec;actions:number};unlocked?:string;
+    finalStation?:{spec:PuzzleSpec;actions:number;origin:Origin};unlocked?:string;
     nextStation?:CodeCreation;
   };
   experience?:Snapshot['experience'];
@@ -215,7 +258,8 @@ export type Command =
 
 export class ApiFailure extends Error {
   readonly status:number;
-  constructor(status:number, message:string) {super(message); this.status = status;}
+  readonly retryAfter?:number;
+  constructor(status:number, message:string, retryAfter?:number) {super(message); this.status = status; if (retryAfter !== undefined) this.retryAfter = retryAfter;}
 }
 
 interface WorkshopOptions {
@@ -227,7 +271,7 @@ interface WorkshopOptions {
   jobTimeoutMs?:number;
   now?:()=>number;
   onUsage?:(stats:ModelStats)=>void;
-  onDiagnostic?:(code:'internal')=>void;
+  onDiagnostic?:(code:'internal'|TutorSignal|RepairSignal)=>void;
   puzzleBank?:readonly PuzzleSpec[];
   automaticGeneration?:boolean;
 }
@@ -235,15 +279,26 @@ interface WorkshopOptions {
 export class Workshop {
   readonly #rooms = new Map<string,Room>();
   readonly #recentSignatures = new Set(STARTERS.map(({signature}) => signature));
+  /** Per-room memory of recent titles and values, and the shuffle bags for offline practice riddles. */
+  readonly #roomRecent = new WeakMap<Room,RecentMemory>();
+  readonly #bags = new WeakMap<Room,{logic?:ShuffleBag;liars?:ShuffleBag}>();
   readonly #options:WorkshopOptions;
   readonly #pool:ModelPool;
+  readonly #tutorGuard:TutorGuard;
   readonly #bank:ReturnType<typeof verifyStarter>[];
 
   constructor(options:WorkshopOptions = {}) {
     this.#options = options;
     this.#pool = options.pool ?? new ModelPool();
+    this.#tutorGuard = new TutorGuard({now:() => this.#time(),onSignal:signal => options.onDiagnostic?.(signal)});
     this.#bank = (options.puzzleBank ?? []).map(verifyStarter);
     for (const puzzle of this.#bank) this.#recentSignatures.add(puzzle.signature);
+  }
+
+  #recent(room:Room):RecentMemory {
+    let memory = this.#roomRecent.get(room);
+    if (!memory) {memory = new RecentMemory(40);this.#roomRecent.set(room,memory);}
+    return memory;
   }
 
   #brief(room:Room):Brief {
@@ -295,6 +350,7 @@ export class Workshop {
     const initial = LIBRARY[0];
     const room:Room = {
       game:createGame(initial.spec,{id:randomUUID(),source:'seed'}),
+      origin:fixedOrigin('starter'),
       spec:initial.spec,
       shortestPath:initial.shortestPath,
       mechanicPreference:'mix',
@@ -330,21 +386,31 @@ export class Workshop {
   async challenge(id:string|undefined,input:ChallengeInput,disconnect:AbortSignal):Promise<ChallengeResult> {
     return this.#withChallenge(id,disconnect,input.mode === 'teaser' ? 6 : 30,async (context,room) => {
       room.challengeReady = undefined;
-      const {result,accepted} = await solveChallenge(context,input,{
+      const {result,accepted,howToPlay} = await solveChallenge(context,input,{
         brief:this.#brief(room),
         routing:this.#options.routing,
         excludedSignatures:new Set([...this.#recentSignatures,...room.seen]),
       });
+      const roles = context.budget.roles;
+      const calls = context.budget.stats.calls;
       if (accepted && result.status === 'verified' && !context.budget.signal.aborted) {
-        return {...result,readyToken:this.#stageChallenge(room,accepted,result.steps.length)};
+        const made = withGuidance(generatedOrigin(input.mode === 'idea' ? 'player-idea' : 'player-machine',roles),howToPlay);
+        return {...result,readyToken:this.#stageChallenge(room,accepted,result.steps.length,undefined,made),...stamp(made)};
       }
-      return result;
+      // A teaser has no puzzle to open: the answer is the player's own and the solver either matched it or did not.
+      if (input.mode === 'teaser' && result.status !== 'unsolved') {
+        return {...result,...stamp({...generatedOrigin('player-teaser',roles,{engine:false}),verifiedBy:result.status === 'verified' ? ['blind-solver'] : []})};
+      }
+      return {...result,modelCalls:calls};
     },input.mode === 'idea');
   }
 
   async createCode(id:string|undefined,disconnect:AbortSignal,surprise:boolean,requestedDifficulty:StudioDifficulty|'adaptive'='expert',
     format:'logic'|'liars'|'code'|'assembly'|'linked'|'escape'|'drift'='code',nextGenerated=false):Promise<CodeCreation> {
-    return this.#withChallenge(id,disconnect,30,async (context,room) => {
+    let spent:()=>number = () => 0;
+    const created = await this.#withChallenge<CodeCreation>(id,disconnect,30,async (context,room) => {
+      spent = () => context.budget.stats.calls;
+      const origin = (making:Making,options?:OriginOptions,roles?:Roles) => generatedOrigin(making,roles ?? context.budget.roles,options);
       const difficulty = requestedDifficulty === 'adaptive' ? this.#studioDifficulty(room) : requestedDifficulty;
       const excluded = new Set([...this.#recentSignatures,...room.seen]);
       const previous = room.previousFormat ?? (nextGenerated ? {kind:'machine' as const,streak:1} : undefined);
@@ -386,25 +452,33 @@ export class Workshop {
         remember(room.seenBoards,generated.signature);
         room.trial = undefined;
         publish(kind);
-        return {status:'verified',drift:generated.board,steps:[],summary:generated.summary};
+        return {status:'verified',drift:generated.board,steps:[],summary:generated.summary,...stamp(origin('drawn'))};
       }
       if (kind === 'logic') {
-        const generated = await createLogic(context,difficulty,{solver:this.#options.routing?.playtestTransport,excluded:new Set([...excluded,...room.seenBoards])});
+        let repaired = false, reviewed = false;
+        const repair = this.#repairOptions();
+        const generated = await createLogic(context,difficulty,{solver:this.#options.routing?.playtestTransport,excluded:new Set([...excluded,...room.seenBoards]),recent:this.#recent(room),...repair,
+          onSignal:code => {repair.onSignal(code);if (code === 'repaired') repaired = true;if (code === 'reviewed') reviewed = true;}});
         if (!generated.puzzle || !generated.board || context.budget.signal.aborted) return {status:'unsolved',steps:[],summary:generated.summary};
         const signature = logicSignature(generated.puzzle);
         if (room.seenBoards.has(signature)) return {status:'unsolved',steps:[],summary:'This riddle repeated a recent puzzle. Try generating another.'};
         remember(room.seenBoards,signature);
         publish('logic');
-        return this.#openLogic(room,generated.puzzle,generated.board,generated.steps,generated.summary,'generated');
+        return {...this.#openLogic(room,generated.puzzle,generated.board,generated.steps,generated.summary,'generated',generated.walkthrough),
+          ...stamp(origin('designed',{secondVerifier:true,reviewed})),...(repaired ? {repaired:true} : {})};
       }
       if (kind === 'liars') {
-        const generated = await createLiars(context,difficulty,{solver:this.#options.routing?.playtestTransport,excluded:new Set([...excluded,...room.seenBoards])});
+        let repaired = false, reviewed = false;
+        const repair = this.#repairOptions();
+        const generated = await createLiars(context,difficulty,{solver:this.#options.routing?.playtestTransport,excluded:new Set([...excluded,...room.seenBoards]),recent:this.#recent(room),...repair,
+          onSignal:code => {repair.onSignal(code);if (code === 'repaired') repaired = true;if (code === 'reviewed') reviewed = true;}});
         if (!generated.puzzle || !generated.board || context.budget.signal.aborted) return {status:'unsolved',steps:[],summary:generated.summary};
         const signature = liarsSignature(generated.puzzle);
         if (room.seenBoards.has(signature)) return {status:'unsolved',steps:[],summary:'This riddle repeated a recent puzzle. Try generating another.'};
         remember(room.seenBoards,signature);
         publish('liars');
-        return this.#openLiars(room,generated.puzzle,generated.board,generated.steps,generated.summary,'generated');
+        return {...this.#openLiars(room,generated.puzzle,generated.board,generated.steps,generated.summary,'generated',generated.walkthrough),
+          ...stamp(origin('designed',{secondVerifier:true,reviewed})),...(repaired ? {repaired:true} : {})};
       }
       if (kind === 'assembly' || kind === 'escape') {
         let generated:Awaited<ReturnType<typeof createEscape>> =
@@ -413,20 +487,20 @@ export class Workshop {
             (!generated.board || !generated.solution || room.seenBoards.has(assemblyFingerprint(generated.board,generated.solution)))) {
           generated = await createAssembly(context,difficulty);
         }
-        const {board,solution,steps,summary,machine,machineSteps} = generated;
+        const {board,solution,steps,summary,machine,machineSteps,rules,assemblyRoles,machineRoles} = generated;
         if (!board || !solution || context.budget.signal.aborted) return {status:'unsolved',steps:[],summary};
         const fingerprint = assemblyFingerprint(board,solution);
         if (room.seenBoards.has(fingerprint)) return {status:'unsolved',steps:[],summary:'This assembly repeated a recent puzzle. Try generating another.'};
         remember(room.seenBoards,fingerprint);
         const ready = {...board,id:randomUUID(),...(machine ? {experience:'escape' as const} : {})};
         room.trial = undefined;
-        room.assembly = {board:ready,solution,steps,attempts:0,hints:0,solved:false,standalone:!machine,readyAt:this.#time(),
-          ...(machine ? {finalStation:{spec:machine,actions:machineSteps?.length ?? 0}} : {})};
+        room.assembly = {board:ready,solution,steps,rules,attempts:0,hints:0,solved:false,standalone:!machine,readyAt:this.#time(),
+          ...(machine ? {finalStation:{spec:machine,actions:machineSteps?.length ?? 0,origin:origin('drawn',undefined,machineRoles)}} : {})};
         publish(kind);
-        return {status:'verified',summary,steps:[],assembly:ready};
+        return {status:'verified',summary,steps:[],assembly:ready,...stamp(origin('drawn',undefined,kind === 'escape' ? assemblyRoles : undefined))};
       }
       if (kind === 'machine') {
-        const {result,accepted} = await solveChallenge(context,{
+        const {result,accepted,howToPlay} = await solveChallenge(context,{
           mode:'idea',prompt:'Invent a new physical mechanism in a distinct setting. Change how the controls work as the puzzle progresses, and make that change observable.',
         },{
           brief:{...this.#brief(room),difficulty:difficulty === 'hard' ? 'hard' : 'expert'},
@@ -435,7 +509,8 @@ export class Workshop {
         });
         if (accepted && result.status === 'verified' && !context.budget.signal.aborted) {
           room.trial = undefined;
-          return {...result,status:'verified',readyToken:this.#stageChallenge(room,accepted,result.steps.length)};
+          const made = withGuidance(origin('designed'),howToPlay);
+          return {...result,status:'verified',readyToken:this.#stageChallenge(room,accepted,result.steps.length,undefined,made),...stamp(made)};
         }
         return {status:'unsolved',steps:[],summary:result.summary};
       }
@@ -456,35 +531,39 @@ export class Workshop {
       room.lastCodeBoard = undefined;
       room.codeBoard = {id:boardId,board,answer,steps:replay ?? [],deductions:explainCodeBoard(board),attempts:0,hints:0,solved:false,next,standalone:!next,readyAt:this.#time()};
       publish(kind);
-      return {...result,board,steps:[],summary:next ? 'Both locks have one solution and passed separate blind playtests.' : result.summary};
+      return {...result,board,steps:[],summary:next ? 'Both locks have one solution, and an AI solver cracked each one using the clue filter tool.' : result.summary,...stamp(origin('drawn'))};
     },true);
+    return created.modelCalls === undefined ? {...created,modelCalls:spent()} : created;
   }
 
   readyBankPuzzle(id:string|undefined,requestedDifficulty:StudioDifficulty|'adaptive'):CodeCreation {
     const room = this.#room(id);
     if (room.challengeJob) throw new ApiFailure(409,'An agent is already trying a challenge.');
     const difficulty = requestedDifficulty === 'adaptive' ? this.#studioDifficulty(room) : requestedDifficulty;
-    const candidate = this.#selectBank(room,difficulty === 'hard' ? 'hard' : 'expert') ??
-      LIBRARY.find(puzzle=>puzzle.spec !== room.spec)!;
+    const banked = this.#selectBank(room,difficulty === 'hard' ? 'hard' : 'expert');
+    const candidate = banked ?? LIBRARY.find(puzzle=>puzzle.spec !== room.spec)!;
     const token = randomUUID();
-    room.challengeReady = {token,spec:candidate.spec,signature:candidate.signature,shortestPath:candidate.shortestPath};
-    return {status:'verified',source:'bank',readyToken:token,summary:'A checked puzzle from the workshop bank is ready.',steps:[]};
+    // Honest even when the bank is empty: the two library machines are hand-written starters, not bank puzzles.
+    const origin = fixedOrigin(banked ? 'workshop-bank' : 'starter');
+    room.challengeReady = {token,spec:candidate.spec,signature:candidate.signature,shortestPath:candidate.shortestPath,origin};
+    return {status:'verified',source:'bank',readyToken:token,summary:banked ? 'A checked puzzle from the workshop bank is ready.' : 'A checked hand-written starter machine is ready.',steps:[],...stamp(origin)};
   }
 
   #nextTrialStation(room:Room):CodeCreation {
     const route = room.trial!;
     const trial = {stage:route.total-route.pending.length+1,total:route.total};
     const station = route.pending.shift()!;
-    const common = {status:'verified' as const,summary:'This station passed a blind playtest.',steps:[],trial};
+    const made = generatedOrigin('drawn',station.roles);
+    const common = {status:'verified' as const,summary:'Code drew this station and an AI solver checked it.',steps:[],trial,...stamp(made)};
     if (station.kind === 'machine') {
       route.current = undefined;
-      return {...common,readyToken:this.#stageChallenge(room,station.spec,station.actions,'trial')};
+      return {...common,readyToken:this.#stageChallenge(room,station.spec,station.actions,'trial',made)};
     }
     const id = randomUUID();
     route.current = id;
     if (station.kind === 'assembly') {
       const board = {...station.board,id};
-      room.assembly = {board,solution:station.solution,steps:station.steps,attempts:0,hints:0,solved:false};
+      room.assembly = {board,solution:station.solution,steps:station.steps,rules:station.rules,attempts:0,hints:0,solved:false};
       return {...common,assembly:board};
     }
     const board = {...station.board,id};
@@ -563,7 +642,7 @@ export class Workshop {
       }
     }
     if (game.solved && game.finalStation && !game.unlocked) {
-      game.unlocked = this.#stageChallenge(room,game.finalStation.spec,game.finalStation.actions,'escape');
+      game.unlocked = this.#stageChallenge(room,game.finalStation.spec,game.finalStation.actions,'escape',game.finalStation.origin);
     }
     if (game.solved && room.trial?.current === boardId) game.nextStation = this.#nextTrialStation(room);
     return {matched:game.solved,remaining:8-game.attempts,...(game.unlocked ? {readyToken:game.unlocked} : {}),
@@ -575,6 +654,7 @@ export class Workshop {
     if (slots && (slots.length !== game.solution.length || slots.some(slot=>slot !== null && !game.board.pieces.some(piece=>piece.id === slot)) || new Set(slots.filter(slot=>slot !== null)).size !== slots.filter(slot=>slot !== null).length)) {
       throw new ApiFailure(400,'Provide valid, distinct pieces in the positions.');
     }
+    if (game.hints >= 3) throw new ApiFailure(429,NO_HINTS);
     game.hints = Math.min(game.hints + 1,3,game.board.clues.length);
     if (!slots) return {text:game.board.clues[game.hints - 1],used:game.hints};
     const contradiction = game.board.clues.map(clue=>{
@@ -604,17 +684,19 @@ export class Workshop {
     return {text,used:game.hints};
   }
 
-  revealAssembly(id:string|undefined,boardId:string):{steps:ChallengeStep[]} {
+  revealAssembly(id:string|undefined,boardId:string):{steps:ChallengeStep[];walkthrough?:Walkthrough} {
     const game = this.#activeAssembly(id,boardId);
-    if (!game.hints && !game.solved) throw new ApiFailure(409,'Try a hint before opening the walkthrough.');
-    return {steps:game.steps};
+    if (!game.hints && !game.solved && game.attempts < 8) throw new ApiFailure(409,'Try a hint before opening the walkthrough.');
+    if (!game.walkthrough && game.rules?.length) game.walkthrough = buildAssemblyWalkthrough(game.board,game.solution,game.rules);
+    game.revealed = true;
+    return {steps:game.steps,...(game.walkthrough ? {walkthrough:game.walkthrough} : {})};
   }
 
-  #openLogic(room:Room,puzzle:LogicPuzzle,board:LogicBoard,steps:ChallengeStep[],summary:string,source:'generated'|'bank'):CodeCreation {
+  #openLogic(room:Room,puzzle:LogicPuzzle,board:LogicBoard,steps:ChallengeStep[],summary:string,source:'generated'|'bank',walkthrough?:Walkthrough):CodeCreation {
     const id = randomUUID();
     const ready = {...board,id};
     room.trial = undefined;
-    room.logic = {id,puzzle,board:ready,steps,attempts:0,hints:0,solved:false,readyAt:this.#time()};
+    room.logic = {id,puzzle,board:ready,steps,attempts:0,hints:0,solved:false,readyAt:this.#time(),...(walkthrough ? {walkthrough} : {})};
     return {status:'verified',summary,steps:[],logic:ready,...(source === 'bank' ? {source:'bank' as const} : {})};
   }
 
@@ -622,10 +704,13 @@ export class Workshop {
   practiceLogic(id:string|undefined):CodeCreation {
     const room = this.#room(id);
     if (room.challengeJob) throw new ApiFailure(409,'An agent is already trying a challenge.');
-    const index = room.logicIndex ?? 0;
-    room.logicIndex = index + 1;
-    const entry = logicBank[index % logicBank.length]!;
-    return this.#openLogic(room,entry.puzzle,publicBoard(entry.puzzle,entry.difficulty),[],'A checked practice riddle from the workshop bank.','bank');
+    const bags = this.#bags.get(room) ?? {};
+    this.#bags.set(room,bags);
+    const bag = bags.logic ??= new ShuffleBag(logicBank.length,process.env.UNDERLOCK_FIXED_PRACTICE === '1');
+    let entry = logicBank[bag.next()]!;
+    for (let tries = 0;!checkedPractice(entry.puzzle) && tries < logicBank.length;tries++) entry = logicBank[bag.next()]!;
+    if (!checkedPractice(entry.puzzle)) throw new ApiFailure(503,'No practice riddle passed its checks.');
+    return {...this.#openLogic(room,entry.puzzle,publicBoard(entry.puzzle,entry.difficulty),[],'A hand-written practice riddle from the workshop bank. No AI wrote it.','bank'),...stamp(practiceOrigin())};
   }
 
   #activeLogic(id:string|undefined,boardId:string):LogicSession {
@@ -639,6 +724,8 @@ export class Workshop {
     const game = this.#activeLogic(id,boardId);
     if (!validGrid(game.puzzle,grid,false)) throw new ApiFailure(400,'Use each value at most once per row.');
     const g:LogicGrid = grid;
+    const policy = checkPolicy(game.board.difficulty);
+    if (!game.solved && policy.cap !== undefined && game.attempts >= policy.cap) throw new ApiFailure(429,NO_CHECKS);
     if (!game.solved) {
       game.attempts++;
       if (g.every(row => row.every(value => value >= 0)) && isSolved(game.puzzle,g)) {
@@ -646,27 +733,34 @@ export class Workshop {
         this.#recordBoardPerformance(room,game.attempts,game.hints,game.readyAt,game.board.difficulty === 'hard' ? 240_000 : 360_000);
       }
     }
-    return {matched:game.solved,violated:game.solved ? [] : violatedClues(game.puzzle,g),attempts:game.attempts};
+    const violated = game.solved ? [] : violatedClues(game.puzzle,g);
+    const left = policy.cap === undefined ? {} : {checksLeft:Math.max(0,policy.cap - game.attempts)};
+    if (policy.detail === 'full') return {matched:game.solved,violated,attempts:game.attempts};
+    return {matched:game.solved,...(policy.detail === 'count' ? {brokenCount:violated.length} : {}),attempts:game.attempts,...left};
   }
 
   hintLogic(id:string|undefined,boardId:string,grid?:unknown):{text:string;used:number} {
     const game = this.#activeLogic(id,boardId);
     if (grid !== undefined && !validGrid(game.puzzle,grid,false)) throw new ApiFailure(400,'Use each value at most once per row.');
+    if (game.hints >= 3) throw new ApiFailure(429,NO_HINTS);
     game.hints = Math.min(game.hints + 1,3);
-    return {text:logicHint(game.puzzle,grid as LogicGrid|undefined,game.hints),used:game.hints};
+    return {text:logicHint(game.puzzle,grid as LogicGrid|undefined,game.hints,game.board.difficulty),used:game.hints};
   }
 
-  revealLogic(id:string|undefined,boardId:string):{steps:ChallengeStep[];grid:LogicGrid} {
+  revealLogic(id:string|undefined,boardId:string):{steps:ChallengeStep[];grid:LogicGrid;walkthrough:Walkthrough} {
     const game = this.#activeLogic(id,boardId);
-    if (!game.hints && !game.solved) throw new ApiFailure(409,'Try a hint before opening the walkthrough.');
-    return {steps:game.steps,grid:game.puzzle.solution};
+    const cap = checkPolicy(game.board.difficulty).cap;
+    if (!game.hints && !game.solved && !(cap !== undefined && game.attempts >= cap)) throw new ApiFailure(409,'Try a hint before opening the walkthrough.');
+    game.walkthrough ??= buildLogicWalkthrough(game.puzzle,game.board.difficulty);
+    game.revealed = true;
+    return {steps:game.steps,grid:game.puzzle.solution,walkthrough:game.walkthrough};
   }
 
-  #openLiars(room:Room,puzzle:LiarsPuzzle,board:LiarsBoard,steps:ChallengeStep[],summary:string,source:'generated'|'bank'):CodeCreation {
+  #openLiars(room:Room,puzzle:LiarsPuzzle,board:LiarsBoard,steps:ChallengeStep[],summary:string,source:'generated'|'bank',walkthrough?:Walkthrough):CodeCreation {
     const id = randomUUID();
     const ready = {...board,id};
     room.trial = undefined;
-    room.liars = {id,puzzle,board:ready,steps,attempts:0,hints:0,solved:false,readyAt:this.#time()};
+    room.liars = {id,puzzle,board:ready,steps,attempts:0,hints:0,solved:false,readyAt:this.#time(),...(walkthrough ? {walkthrough} : {})};
     return {status:'verified',summary,steps:[],liars:ready,...(source === 'bank' ? {source:'bank' as const} : {})};
   }
 
@@ -674,10 +768,13 @@ export class Workshop {
   practiceLiars(id:string|undefined):CodeCreation {
     const room = this.#room(id);
     if (room.challengeJob) throw new ApiFailure(409,'An agent is already trying a challenge.');
-    const index = room.liarsIndex ?? 0;
-    room.liarsIndex = index + 1;
-    const entry = liarsBank[index % liarsBank.length]!;
-    return this.#openLiars(room,entry.puzzle,liarsPublic(entry.puzzle,entry.difficulty),[],'A checked practice riddle from the workshop bank.','bank');
+    const bags = this.#bags.get(room) ?? {};
+    this.#bags.set(room,bags);
+    const bag = bags.liars ??= new ShuffleBag(liarsBank.length,process.env.UNDERLOCK_FIXED_PRACTICE === '1');
+    let entry = liarsBank[bag.next()]!;
+    for (let tries = 0;!checkedPractice(entry.puzzle) && tries < liarsBank.length;tries++) entry = liarsBank[bag.next()]!;
+    if (!checkedPractice(entry.puzzle)) throw new ApiFailure(503,'No practice riddle passed its checks.');
+    return {...this.#openLiars(room,entry.puzzle,liarsPublic(entry.puzzle,entry.difficulty),[],'A hand-written practice riddle from the workshop bank. No AI wrote it.','bank'),...stamp(practiceOrigin())};
   }
 
   #activeLiars(id:string|undefined,boardId:string):LiarsSession {
@@ -691,6 +788,8 @@ export class Workshop {
     const game = this.#activeLiars(id,boardId);
     if (!validStates(game.puzzle,states,false)) throw new ApiFailure(400,'Pick truth, lie or undecided for every person.');
     const picks:LiarsStates = states;
+    const policy = checkPolicy(game.board.difficulty);
+    if (!game.solved && policy.cap !== undefined && game.attempts >= policy.cap) throw new ApiFailure(429,NO_CHECKS);
     if (!game.solved) {
       game.attempts++;
       if (validStates(game.puzzle,picks,true) && isLiarsSolved(game.puzzle,picks)) {
@@ -698,27 +797,118 @@ export class Workshop {
         this.#recordBoardPerformance(room,game.attempts,game.hints,game.readyAt,game.board.difficulty === 'hard' ? 240_000 : 360_000);
       }
     }
-    return {matched:game.solved,contradicted:game.solved ? [] : contradictedSpeakers(game.puzzle,picks),attempts:game.attempts};
+    const contradicted = game.solved ? [] : contradictedSpeakers(game.puzzle,picks);
+    const left = policy.cap === undefined ? {} : {checksLeft:Math.max(0,policy.cap - game.attempts)};
+    if (policy.detail === 'full') return {matched:game.solved,contradicted,attempts:game.attempts};
+    return {matched:game.solved,...(policy.detail === 'count' ? {brokenCount:contradicted.length} : {}),attempts:game.attempts,...left};
   }
 
   hintLiars(id:string|undefined,boardId:string,states?:unknown):{text:string;used:number} {
     const game = this.#activeLiars(id,boardId);
     if (states !== undefined && !validStates(game.puzzle,states,false)) throw new ApiFailure(400,'Pick truth, lie or undecided for every person.');
+    if (game.hints >= 3) throw new ApiFailure(429,NO_HINTS);
     game.hints = Math.min(game.hints + 1,3);
-    return {text:liarsHint(game.puzzle,states as LiarsStates|undefined,game.hints),used:game.hints};
+    return {text:liarsHint(game.puzzle,states as LiarsStates|undefined,game.hints,game.board.difficulty),used:game.hints};
   }
 
-  revealLiars(id:string|undefined,boardId:string):{steps:ChallengeStep[];states:LiarsStates} {
+  revealLiars(id:string|undefined,boardId:string):{steps:ChallengeStep[];states:LiarsStates;walkthrough:Walkthrough} {
     const game = this.#activeLiars(id,boardId);
-    if (!game.hints && !game.solved) throw new ApiFailure(409,'Try a hint before opening the walkthrough.');
-    return {steps:game.steps,states:game.puzzle.solution.map(truth => truth ? 1 : 0)};
+    const cap = checkPolicy(game.board.difficulty).cap;
+    if (!game.hints && !game.solved && !(cap !== undefined && game.attempts >= cap)) throw new ApiFailure(409,'Try a hint before opening the walkthrough.');
+    game.walkthrough ??= buildLiarsWalkthrough(game.puzzle);
+    game.revealed = true;
+    return {steps:game.steps,states:game.puzzle.solution.map(truth => truth ? 1 : 0),walkthrough:game.walkthrough};
   }
 
-  #stageChallenge(room:Room,spec:PuzzleSpec,actions:number,experience?:Snapshot['experience']):string {
+  /** Follow-up questions about an opened walkthrough. Independent of puzzle generation: own budget, no start cooldown. */
+  async askTutor(id:string|undefined,input:{kind:'logic'|'liars'|'assembly';boardId:string;step:number;message:unknown;history?:unknown},disconnect?:AbortSignal,remote?:string):Promise<{reply:string;questionsLeft:number}> {
+    const room = this.#room(id);
+    let game:LogicSession|LiarsSession|NonNullable<Room['assembly']>;
+    if (input.kind === 'logic') game = this.#activeLogic(id,input.boardId);
+    else if (input.kind === 'liars') game = this.#activeLiars(id,input.boardId);
+    else game = this.#activeAssembly(id,input.boardId);
+    if (!game.revealed && !game.solved) throw new ApiFailure(409,'Open the walkthrough first.');
+    let walkthrough:Walkthrough|undefined;
+    let title:string,story:string|undefined,publicText:string[];
+    if (input.kind === 'logic') {
+      const logic = game as LogicSession;
+      walkthrough = logic.walkthrough ??= buildLogicWalkthrough(logic.puzzle,logic.board.difficulty);
+      ({title,story} = logic.board);
+      publicText = logic.board.clues;
+    } else if (input.kind === 'liars') {
+      const liars = game as LiarsSession;
+      walkthrough = liars.walkthrough ??= buildLiarsWalkthrough(liars.puzzle);
+      ({title,story} = liars.board);
+      publicText = liars.board.statements.map(statement => `${statement.speaker}: “${statement.text}”`);
+    } else {
+      const assembly = game as NonNullable<Room['assembly']>;
+      if (!assembly.walkthrough && assembly.rules?.length) assembly.walkthrough = buildAssemblyWalkthrough(assembly.board,assembly.solution,assembly.rules);
+      walkthrough = assembly.walkthrough;
+      title = assembly.board.title;
+      publicText = assembly.board.clues;
+    }
+    if (!walkthrough) throw new ApiFailure(409,'Open the walkthrough first.');
+    const roomKey = id!;
+    const boardKey = `${input.kind}:${input.boardId}`;
+    const locked = this.#tutorGuard.checkLockout(roomKey,remote);
+    if (!locked.ok) throw new ApiFailure(locked.status,locked.message,locked.retryAfter);
+    const checked = checkInput(input.message);
+    if (!checked.ok) throw new ApiFailure(400,'Write a question of up to 400 characters.');
+    const message = checked.text;
+    const verdict = classify(checked.cleaned,{markerTampering:checked.markerTampering});
+    const asked = game.questions ?? 0;
+    if (verdict.level === 'block') {
+      this.#tutorGuard.signal('tutor-blocked');
+      const strike = this.#tutorGuard.strike(roomKey,remote);
+      if (!strike.ok) throw new ApiFailure(strike.status,strike.message,strike.retryAfter);
+      return {reply:TUTOR_REFUSAL,questionsLeft:Math.max(0,TUTOR_QUESTIONS - asked)};
+    }
+    if (verdict.level === 'suspect') this.#tutorGuard.signal('tutor-suspect');
+    const transport = this.#options.routing?.tutorTransport ?? this.#options.transport;
+    if (!transport) throw new ApiFailure(503,'The tutor needs a live model connection.');
+    if (asked >= TUTOR_QUESTIONS) throw new ApiFailure(429,'You have used all questions for this puzzle.');
+    const repeat = this.#tutorGuard.cached(roomKey,boardKey,message);
+    if (repeat !== undefined) return {reply:repeat,questionsLeft:TUTOR_QUESTIONS - asked};
+    const tutor = room.tutor ??= {busy:false};
+    if (tutor.busy) throw new ApiFailure(409,'The tutor is still answering your last question.');
+    const time = this.#time();
+    if (tutor.lastAt !== undefined && time - tutor.lastAt < 2_000) throw new ApiFailure(429,'Wait a moment before asking again.',2);
+    const admitted = this.#tutorGuard.admit(roomKey,boardKey,remote);
+    if (!admitted.ok) throw new ApiFailure(admitted.status,admitted.message,admitted.retryAfter);
+    tutor.busy = true;
+    tutor.lastAt = time;
+    let outcome:'ok'|'failure'|'neutral' = 'neutral';
+    const budget = new ModelBudget({maxCalls:1,timeoutMs:20_000,...(disconnect ? {signal:disconnect} : {})});
+    try {
+      const stepIndex = Math.max(0,Math.min(walkthrough.steps.length - 1,Math.trunc(input.step) || 0));
+      const result = await askTutor({transport,pool:this.#pool,budget},transport,{
+        kind:input.kind,title,...(story ? {story} : {}),publicText,walkthrough,stepIndex,message,
+        history:this.#tutorGuard.history(roomKey,boardKey),
+      },{suspect:verdict.level === 'suspect'});
+      if (!result.ok) {
+        outcome = result.reason === 'unavailable' ? 'failure' : 'neutral';
+        throw new ApiFailure(503,'The tutor could not answer. Try again.',5);
+      }
+      if (result.leaked) {
+        this.#tutorGuard.signal('tutor-leak');
+        return {reply:result.reply,questionsLeft:Math.max(0,TUTOR_QUESTIONS - asked)};
+      }
+      outcome = 'ok';
+      game.questions = asked + 1;
+      this.#tutorGuard.record(roomKey,boardKey,message,result.reply);
+      return {reply:result.reply,questionsLeft:TUTOR_QUESTIONS - game.questions};
+    } finally {
+      budget.dispose();
+      tutor.busy = false;
+      this.#tutorGuard.finish(roomKey,boardKey,outcome);
+    }
+  }
+
+  #stageChallenge(room:Room,spec:PuzzleSpec,actions:number,experience:Snapshot['experience']|undefined,origin:Origin):string {
     const checked = verifyStarter(spec);
     const token = randomUUID();
     room.challengeReady = {
-      token,spec:checked.spec,signature:checked.signature,
+      token,origin,spec:checked.spec,signature:checked.signature,
       accepted:{shortestPath:checked.shortestPath,blindActions:actions,revised:false},
       ...(experience ? {experience} : {}),
     };
@@ -771,7 +961,7 @@ export class Workshop {
       ...(room.background ? {background:room.background} : {}),
     } : room.queue;
     return {
-      game:room.game.inspect(),
+      game:{...room.game.inspect(),provenance:room.origin.provenance,verifiedBy:[...room.origin.verifiedBy],...(room.origin.howToPlay ? {howToPlay:room.origin.howToPlay} : {})},
       queue:brief
         ? {...bankQueue,nextDifficulty:brief.difficulty,nextMechanic:brief.mechanic,
           difficultyMode:room.difficultyOverride ? 'manual' : 'adaptive',mechanicPreference:room.mechanicPreference}
@@ -797,14 +987,14 @@ export class Workshop {
     if (!this.#bank.length || room.token) return;
     const selected = this.#selectBank(room,this.#brief(room).difficulty) ?? this.#bank[0];
     room.token = {token:randomUUID(),spec:selected.spec,signature:selected.signature,shortestPath:selected.shortestPath,
-      replay:room.bankSeen.has(selected.signature)};
+      replay:room.bankSeen.has(selected.signature),origin:fixedOrigin('workshop-bank')};
     room.queue = {status:'ready',stage:'Puzzle ready',readyToken:room.token.token,message:'A workshop puzzle is ready to play.'};
   }
 
   #libraryNext(room:Room):void {
     const pick = LIBRARY[(LIBRARY.findIndex(({spec}) => spec === room.spec) + 1) % LIBRARY.length];
     const token = randomUUID();
-    room.token = {token,spec:pick.spec,signature:pick.signature};
+    room.token = {token,spec:pick.spec,signature:pick.signature,origin:fixedOrigin('starter')};
     room.queue = {
       status:'ready',stage:'Workshop library',readyToken:token,nextDifficulty:pick.spec.difficulty,nextMechanic:pick.spec.mechanic,
       message:this.#options.libraryMessage ?? 'AI generation is not configured. A workshop prototype is ready.',
@@ -927,6 +1117,7 @@ export class Workshop {
           if (starter.spec !== room.spec) {
             room.frequencies[room.spec.mechanic]--;
             room.spec = starter.spec;
+            room.origin = fixedOrigin('starter');
             room.shortestPath = starter.shortestPath;
             room.game = createGame(starter.spec,{id:randomUUID(),source:'seed'});
             room.frequencies[starter.spec.mechanic]++;
@@ -953,6 +1144,7 @@ export class Workshop {
         const priorPrefetched = room.prefetched;
         this.#recordPerformance(room,current.observation.solved);
         room.spec = item.spec;
+        room.origin = item.origin;
         remember(room.seen,item.signature);
         room.experience = item.experience;
         if (!item.experience) {
@@ -988,6 +1180,14 @@ export class Workshop {
     }
 
     return this.#snapshot(room);
+  }
+
+  /** Cheap wording model and operator counters for the repair and review loop. */
+  #repairOptions() {
+    return {
+      wording:this.#options.routing?.tutorTransport,
+      onSignal:(code:RepairSignal) => {try { this.#options.onDiagnostic?.(code); } catch { /* Diagnostics cannot interrupt generation. */ }},
+    };
   }
 
   #reportInternal():void {
@@ -1033,7 +1233,7 @@ export class Workshop {
           },
         });
         if (!result.accepted || !stillCurrent()) return failureKind(result);
-        return this.#accept(room,job,result.accepted,result.revised) ? 'accepted' : 'rejected';
+        return this.#accept(room,job,result.accepted,result.revised,withGuidance(generatedOrigin('designed',budget.roles),result.accepted.howToPlay)) ? 'accepted' : 'rejected';
       } catch {
         this.#reportInternal();
         return 'internal';
@@ -1058,7 +1258,7 @@ export class Workshop {
     });
   }
 
-  #accept(room:Room, job:Generation, accepted:AcceptedCandidate, revised:boolean):boolean {
+  #accept(room:Room, job:Generation, accepted:AcceptedCandidate, revised:boolean, origin:Origin):boolean {
     // Atomic with respect to the event loop: no awaits between latest-brief, duplicate, and slot checks.
     const {signature,spec,blindActions,shortestPath} = accepted;
     const brief = this.#brief(room);
@@ -1078,7 +1278,7 @@ export class Workshop {
       if (oldest !== undefined) room.seen.delete(oldest);
     }
     const token = randomUUID();
-    const ready:Ready = {token,spec,signature,briefKey:job.key,accepted:{revised,blindActions,shortestPath}};
+    const ready:Ready = {token,spec,signature,origin,briefKey:job.key,accepted:{revised,blindActions,shortestPath}};
     if (this.#bank.length) {
       room.prefetched = ready;
       room.background = undefined;

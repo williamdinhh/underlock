@@ -1,5 +1,6 @@
 import {expect,test} from '@playwright/test';
 import {logicBank} from '../server/logic-bank.ts';
+import {pickCell} from './riddle-helpers.ts';
 
 // The fixture answer lives in the test harness; the page only ever receives the public board.
 const puzzle = logicBank[0]!.puzzle;
@@ -15,8 +16,8 @@ test('offline logic riddle plays end to end with broken-clue feedback, hints and
   expect(html).not.toContain('"solution"');
 
   // Ada left of Cleo breaks "Cleo's tower is directly left of Ada's" (clue 5). A wrong value breaks a clue and the clue is highlighted by number.
-  await board.getByLabel('Tower 1, Keeper').selectOption({label:'Ada'});
-  await board.getByLabel('Tower 3, Keeper').selectOption({label:'Cleo'});
+  await pickCell(board,'Tower 1, Keeper','Ada');
+  await pickCell(board,'Tower 3, Keeper','Cleo');
   await board.getByRole('button',{name:'Check riddle'}).click();
   await expect(board.getByRole('status')).toContainText(/Clue 5/);
   await expect(board.getByRole('button',{name:'Reveal walkthrough · spoiler'})).toHaveCount(0);
@@ -30,10 +31,10 @@ test('offline logic riddle plays end to end with broken-clue feedback, hints and
   for (let c = 0;c < puzzle.categories.length;c++) {
     for (let p = 0;p < n;p++) {
       const label = puzzle.categories[c]!.values[puzzle.solution[c]![p]!]!;
-      await board.getByLabel(`Tower ${p + 1}, ${puzzle.categories[c]!.name}`).selectOption({label});
+      await pickCell(board,`Tower ${p + 1}, ${puzzle.categories[c]!.name}`,label);
     }
   }
-  await expect(board.getByText(`${n * puzzle.categories.length} of ${n * puzzle.categories.length} cells filled`)).toBeVisible();
+  await expect(board.getByRole('button',{name:/^Tower \d, \w+: empty$/})).toHaveCount(0);
   await board.getByRole('button',{name:'Check riddle'}).click();
   await expect(board.getByRole('region',{name:'Puzzle complete!'})).toBeVisible();
   await page.getByRole('button',{name:'Puzzle map'}).click();

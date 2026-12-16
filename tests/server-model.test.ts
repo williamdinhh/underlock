@@ -112,7 +112,7 @@ test('real LiteLLM HTTP adapter translates tool protocol and records usage witho
   const env = {LITELLM_BASE_URL:`http://127.0.0.1:${address.port}/v1/`,LITELLM_API_KEY:'local-fake-key',LITELLM_MODEL:'stub-model'};
   const transport = configuredTransport(env);
   assert.ok(transport);
-  const budget = new ModelBudget({maxCalls:3,timeoutMs:2_000});
+  const budget = new ModelBudget({maxCalls:4,timeoutMs:2_000});
   const pool = new ModelPool();
   try {
     assert.equal(configuredTransport({...env,LITELLM_MODEL:''})?.model,'external/opus-5-5');
@@ -128,6 +128,10 @@ test('real LiteLLM HTTP adapter translates tool protocol and records usage witho
     assert.equal(budget.stats.reportedCost,0.00082);
     assert.deepEqual(headers,['Bearer local-fake-key','Bearer local-fake-key']);
     assert.deepEqual(requests[1],{model:'stub-model',messages:followup.messages,max_tokens:32});
+    // The optional sampling temperature is sent only when a request sets it.
+    await pool.complete(transport,{...REQUEST,temperature:1},budget);
+    assert.equal((requests[2] as {temperature?:number}).temperature,1);
+    assert.equal('temperature' in (requests[1] as object),false);
     protocolStatus = 429;
     await assert.rejects(pool.complete(transport,REQUEST,budget),(error) =>
       error instanceof ModelFailure && error.code === 'rate-limit' && !error.message.includes('SENSITIVE_FIXTURE_RESPONSE'));
@@ -145,12 +149,15 @@ test('role aliases default to Opus designers and Sonnet playtesters, with comple
   const defaults = configuredModelRouting(primary,env);
   assert.equal(defaults.playtestTransport?.model,'external/sonnet-5-5');
   assert.equal(defaults.complexRevisionTransport,undefined);
+  assert.equal(defaults.tutorTransport?.model,'external/haiku-5-5');
 
   const overrides = configuredModelRouting(primary,{
     ...env,LITELLM_PLAYTEST_MODEL:primary.model,LITELLM_COMPLEX_MODEL:'external/gpt-6.1-sol',
   });
   assert.equal(overrides.playtestTransport,undefined,'same primary alias needs no retry routing');
   assert.equal(overrides.complexRevisionTransport?.model,'external/gpt-6.1-sol');
+  assert.equal(configuredModelRouting(primary,{...env,LITELLM_TUTOR_MODEL:'external/tiny'}).tutorTransport?.model,'external/tiny');
+  assert.equal(configuredModelRouting(primary,{...env,LITELLM_TUTOR_MODEL:primary.model}).tutorTransport,undefined);
   const custom = {...env,LITELLM_MODEL:'custom-sonnet'};
   assert.equal(configuredModelRouting(configuredTransport(custom)!,custom).playtestTransport,undefined,
     'custom gateways keep one model unless the operator configures roles');

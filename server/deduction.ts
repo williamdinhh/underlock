@@ -2,6 +2,7 @@ import {createHash,randomInt} from 'node:crypto';
 import type {ChallengeStep, CodeBoard, CodeCreation, CodeDeduction} from '../shared/challenge.ts';
 import type {AgentContext} from './agents.ts';
 import type {ModelMessage, ModelTool} from './model.ts';
+import {avoidFrom,drawIngredients,processRecent} from './variety.ts';
 
 type Clue = CodeBoard['clues'][number];
 type Code = {digits:string;mask:number};
@@ -51,7 +52,7 @@ async function blindSolve(context:AgentContext,board:CodeBoard,answer:string,fir
   let passed = false, filteredOnce = false, toolCalls = 0;
   for (let turn=0;turn<5 && !passed && !context.budget.signal.aborted;turn++) {
     let response;
-    try {response = await context.pool.complete(context.transport,{messages:[...messages],tools:solverTools,maxTokens:350},context.budget);}
+    try {response = await context.pool.complete(context.transport,{role:'tool-solver',messages:[...messages],tools:solverTools,maxTokens:350},context.budget);}
     catch {break;}
     const calls = response.message.tool_calls ?? [];
     if (!calls.length) break;
@@ -89,7 +90,7 @@ async function blindSolve(context:AgentContext,board:CodeBoard,answer:string,fir
 }
 
 // The designer supplies the creative seed; counts and the proof are wholly deterministic.
-function construct(answer:string,title:string):CodeBoard|undefined {
+export function construct(answer:string,title:string):CodeBoard|undefined {
   const target = codes.find(code => code.digits === answer)!;
   const hash = createHash('sha256').update(answer).update('\0').update(title).digest();
   let state = hash.readUInt32LE(0) || 1;
@@ -131,7 +132,7 @@ function construct(answer:string,title:string):CodeBoard|undefined {
   return undefined;
 }
 
-function constructLinked(answer:string):CodeBoard|undefined {
+export function constructLinked(answer:string):CodeBoard|undefined {
   const target = codes.find(code => code.digits === answer)!;
   const pool = codes.filter(code => code.mask === target.mask);
   const hash = createHash('sha256').update('linked:').update(answer).digest();
@@ -172,13 +173,22 @@ export async function createLinkedBoard(context:AgentContext):Promise<{result:Om
   return {...first,second:{board,answer,replay:tested.replay}};
 }
 
+/** Test seam: the secret code is drawn here with the OS random generator, never chosen by the model. */
+export const codeSeams:{pickAnswer:()=>string} = {pickAnswer:() => {
+  const digits = [0,1,2,3,4,5,6,7,8,9];
+  for (let i = 9;i > 0;i--) {const j = randomInt(i + 1);[digits[i],digits[j]] = [digits[j]!,digits[i]!];}
+  return digits.slice(0,5).join('');
+}};
+
 export async function createCodeBoard(context:AgentContext):Promise<{result:Omit<CodeCreation,'board'> & {board?:CodeBoard};answer?:string;replay?:ChallengeStep[]}> {
-  const messages:ModelMessage[] = [{role:'system',content:'Invent an original title and a secret five-digit decimal code for a deduction puzzle. All five digits must be different; a leading zero is allowed. Return only JSON: {"title":"short evocative title","answer":"five digits"}. Do not include instructions or explanations.'},
-    {role:'user',content:'Create one expert deduction puzzle seed.'}];
+  const ing = drawIngredients(4,0);
+  const avoid = avoidFrom(processRecent);
+  const messages:ModelMessage[] = [{role:'system',content:'Invent an original title for a five-digit code deduction puzzle. The secret code is chosen elsewhere, so do not mention any digits. Return only JSON: {"title":"short evocative title"}. Do not include instructions or explanations.'},
+    {role:'user',content:`Create one expert deduction puzzle title.\nREQUIRED: set it in ${ing.setting} and work in at least one of these nouns: ${ing.nouns.join(', ')}.${avoid.titles.length ? ` Do not reuse these titles: ${avoid.titles.slice(-10).join('; ')}.` : ''}`}];
   let title:string|undefined, answer:string|undefined;
-  for (let attempt=0;attempt<2 && !answer;attempt++) {
+  for (let attempt=0;attempt<2 && !title;attempt++) {
     try {
-      const response = await context.pool.complete(context.transport,{messages:[...messages],maxTokens:250},context.budget);
+      const response = await context.pool.complete(context.transport,{role:'themer',messages:[...messages],maxTokens:250,temperature:1},context.budget);
       const content = response.message.content;
       if (content && Buffer.byteLength(content) <= 3000) {
         const trimmed = content.trim();
@@ -186,13 +196,13 @@ export async function createCodeBoard(context:AgentContext):Promise<{result:Omit
         const draft:unknown = JSON.parse(fenced?.[1] ?? trimmed);
         if (draft && typeof draft === 'object' && !Array.isArray(draft)) {
           const obj = draft as Record<string,unknown>;
-          if (typeof obj.title === 'string' && obj.title.trim().length > 0 && obj.title.length <= 80 && !/[\p{Cc}\p{Cf}]/u.test(obj.title) && typeof obj.answer === 'string' && codePattern.test(obj.answer) && !obj.title.includes(obj.answer)) {
-            title = obj.title.trim();answer = obj.answer;
+          if (typeof obj.title === 'string' && obj.title.trim().length > 0 && obj.title.length <= 80 && !/[\p{Cc}\p{Cf}]/u.test(obj.title) && !/\d{5}/.test(obj.title) && !avoid.titles.includes(obj.title.trim().toLowerCase())) {
+            title = obj.title.trim();answer = codeSeams.pickAnswer();
           }
         }
       }
     } catch { /* A malformed draft or unavailable model is a failed attempt. */ }
-    if (!answer && !context.budget.signal.aborted && attempt === 0) messages.push({role:'user',content:'Return a valid JSON seed with a short title and five different digits.'});
+    if (!title && !context.budget.signal.aborted && attempt === 0) messages.push({role:'user',content:'Return a valid JSON object with a short, new title.'});
   }
   if (!answer || !title || context.budget.signal.aborted) return {result:{status:'unsolved',steps:[],summary:'A deduction board could not be created.'}};
   const board = construct(answer,title);
@@ -201,5 +211,6 @@ export async function createCodeBoard(context:AgentContext):Promise<{result:Omit
   const replay = tested.replay;
   const steps = replay.map(step => step.label === 'Submit code' ? {...step,observation:step.verdict === 'match' ? 'The proposed code matched.' : 'The proposed code did not match.'} : step);
   if (!tested.passed || context.budget.signal.aborted) return {result:{status:'unsolved',steps,summary:'The board passed uniqueness checks, but the blind solver did not verify it.'},replay};
-  return {result:{status:'verified',summary:'The board has one solution, every clue is necessary, and the blind solver used public clue filters and found the code.',steps,board},answer,replay};
+  processRecent.remember(title,[]);
+  return {result:{status:'verified',summary:'The board has one solution, every clue is necessary, and an AI solver found the code using the clue filter tool.',steps,board},answer,replay};
 }

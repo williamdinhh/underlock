@@ -7,6 +7,7 @@ test('offline studio has a playable teaser and fits a small phone',async ({page}
   const studio = page.getByRole('region',{name:'Challenge board'});
   await expect(page.getByRole('dialog',{name:'Puzzle Studio'})).toHaveCount(0);
   await expect(studio.getByRole('button',{name:'Surprise me'})).toBeDisabled();
+  await studio.getByText('Bring your own',{exact:true}).click();
   await studio.getByRole('button',{name:'Brain teaser',exact:true}).click();
   await studio.getByLabel('Your candidate').fill('4271');
   await studio.getByRole('button',{name:'Check answer'}).click();
@@ -61,7 +62,7 @@ test('assembly hints use the current placements and reset clears the workbench',
   await expect(board.getByRole('region',{name:'Puzzle complete!'}).getByRole('button',{name:'Another puzzle'})).toBeVisible();
   await page.getByRole('button',{name:'Puzzle map'}).click();
   const map = page.getByRole('dialog',{name:'Puzzle map'});
-  await expect(map.getByRole('listitem').filter({hasText:'Spatial assembly'})).toContainText(/\bCompleted$/);
+  await expect(map.getByRole('listitem').filter({hasText:'Assembly puzzle'})).toContainText(/\bCompleted$/);
   await expect(map.getByRole('listitem').filter({hasText:'Mini Sudoku'})).toContainText('Not yet completed');
   await map.getByRole('button',{name:'Close panel'}).click();
   await expect(board.getByRole('region',{name:'Puzzle complete!'})).toBeVisible();
@@ -71,7 +72,7 @@ test('Mini Sudoku opens offline and supports keyboard, touch controls, and reset
   await page.setViewportSize({width:320,height:680});
   await page.goto('/');
   await page.getByRole('button',{name:'Create a puzzle',exact:true}).click();
-  await page.getByRole('button',{name:/^Mini Sudoku/}).click();
+  await page.getByRole('button',{name:/mini Sudoku/i}).click();
   const board = page.getByRole('region',{name:'Number grid puzzle'});
   await expect(board.getByRole('heading',{name:'The Number Garden'})).toBeFocused();
   await board.getByRole('button',{name:'Row 1, column 3, empty'}).click();
@@ -168,7 +169,7 @@ test('puzzle finder opens a dialog and returns focus to the active puzzle worksp
   await page.getByRole('button',{name:'Seat amber token'}).click();
   await page.getByRole('button',{name:'Find my puzzle'}).click();
   const finder = page.getByRole('dialog',{name:'Puzzle Start'});
-  await expect(finder.getByRole('heading',{name:'What sounds fun?'})).toBeVisible();
+  await expect(finder.getByText('Question 1 of 6')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(finder).toBeHidden();
   await expect(page.getByRole('button',{name:'Find my puzzle'})).toBeFocused();

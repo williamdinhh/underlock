@@ -1,9 +1,11 @@
 import type {Difficulty, Game} from '../shared/public.ts';
 import {createGame, validateSpec} from './engine.ts';
 import {DESIGNER_SCHEMA} from './schema.ts';
+import {sanitizeHowToPlay} from '../shared/how-to-play.ts';
 import type {Mechanic, PuzzleSpec} from './schema.ts';
 import {seeds} from './seeds.ts';
 import {ModelFailure} from './model.ts';
+import {avoidFrom,drawIngredients,processRecent} from './variety.ts';
 import type {ModelBudget, ModelMessage, ModelPool, ModelRouting, ModelTool, ModelTransport} from './model.ts';
 
 export interface AgentContext {
@@ -24,7 +26,7 @@ export interface Revision {
   findings:string[];
 }
 
-type DesignResult = {draft:unknown;issue?:'malformed'|'unavailable';failure?:ModelFailure['code']};
+type DesignResult = {draft:unknown;/** The designer's optional how-to line, split off before validation (validateSpec rejects extra keys). */howToPlay?:unknown;issue?:'malformed'|'unavailable';failure?:ModelFailure['code']};
 function modelFailure(error:unknown):ModelFailure['code'] {
   // ModelPool classifies provider transport failures; unexpected pool/pipeline failures are internal.
   if (error instanceof ModelFailure) return error.code;
@@ -62,6 +64,9 @@ function parseObject(content:string|null,maxBytes:number):Record<string,unknown>
 
 export async function design(context:AgentContext, brief:Brief, revision?:Revision):Promise<DesignResult> {
   const {transport,pool,budget} = context;
+  // Fresh random ingredients on every first draft: the brief's theme rotates through only a few fixed variations.
+  const ing = revision ? undefined : drawIngredients(5,0);
+  const avoid = avoidFrom(processRecent);
   const request:ModelMessage[] = [
     {role:'system',content:`You design physical hidden-rule workshop puzzles. Return only one compact JSON object; no explanation, extraneous keys, or pretty-printing. Invent a distinct transition structure, not a recolor. Give each control a plausible real-world effect and make the first listed action a useful opening experiment. The starting node names a visible object and what the player can observe. Use concrete evidence tied to the affected part, such as a gate clicking shut or a token moving into a recess. The public goal states what to achieve, not how. In hard puzzles, aim for six to eight decisive moves. Let an initially sensible rule meet a physical twist that the player can discover from a distinct signal or response. Make a reasonable wrong experiment recoverable without guessing a secret input.
 
@@ -77,17 +82,20 @@ ${MECHANIC_GUIDE[brief.mechanic]}`},
         ...(brief.theme ? {theme:cleanText(brief.theme,160)} : {}),
         recentMechanics:brief.recentMechanics?.slice(-4) ?? [],
       },
+      ...(ing ? {requiredIngredients:{setting:ing.setting,twist:ing.twist,nouns:ing.nouns,note:'Build the machine and its title around these. Do not reuse recent titles.',...(avoid.titles.length ? {recentTitlesToAvoid:avoid.titles.slice(-15)} : {})}} : {}),
       publicExampleSummaries:EXAMPLES,
       ...(revision ? {ownDraft:revision.draft ?? null,validationFindings:revision.findings} : {}),
     })},
   ];
   let content:string|null;
   try {
-    const response = await pool.complete(transport,{messages:request,maxTokens:3_800},budget);
+    const response = await pool.complete(transport,{role:'designer',messages:request,maxTokens:3_800,temperature:1},budget);
     content = response.message.content;
   } catch (error) { return {draft:undefined,issue:'unavailable',failure:modelFailure(error)}; }
-  const draft = parseObject(content,32_768);
-  return draft ? {draft} : {draft:undefined,issue:'malformed'};
+  const parsed = parseObject(content,32_768);
+  if (!parsed) return {draft:undefined,issue:'malformed'};
+  const {howToPlay,...draft} = parsed;
+  return {draft,howToPlay};
 }
 
 export interface PlaytestSettings {maxActions:number;maxTurns:number;maxResets:number}
@@ -157,7 +165,7 @@ export async function playtest(context:AgentContext, spec:PuzzleSpec, settings:R
     try {
       // Copy because adapters/test fixtures may retain the request object.
       response = await pool.complete(transport,{
-        messages:[...messages],
+        role:'solver',messages:[...messages],
         tools:mustReport ? undefined : blindTools,
         maxTokens:mustReport ? 400 : 320,
       },budget);
@@ -254,7 +262,13 @@ export function checkCandidateDraft(draft:unknown, brief:Brief, excludedSignatur
   return {ok:true,checked};
 }
 
-export type AcceptedCandidate = Pick<Verification,'spec'|'signature'|'shortestPath'|'strandedStates'|'hybridWitness'> & {blindActions:number};
+export type AcceptedCandidate = Pick<Verification,'spec'|'signature'|'shortestPath'|'strandedStates'|'hybridWitness'> & {blindActions:number;howToPlay?:string};
+
+/** The designer's how-to line survives only as generic text: it may not name a part, control, state or id of this machine. */
+export function machineGuidance(spec:PuzzleSpec,text:unknown):string|undefined {
+  return sanitizeHowToPlay(text,[...spec.parts.map(part => part.label),...spec.actions.map(action => action.label),
+    ...[...spec.parts.map(part => part.id),...spec.actions.map(action => action.id),...spec.nodes.map(node => node.id)].filter(id => id.length >= 4)]);
+}
 export type CandidateStage = 'designing'|'checking'|'playtesting'|'revising';
 export interface CandidateDiagnostic {
   stage:'designer'|'validation'|'playtester';
@@ -331,7 +345,8 @@ export async function runCandidate(context:AgentContext,brief:Brief, {
         if (tested.passed && !abandon()) {
           const {spec,signature,shortestPath,strandedStates,hybridWitness} = checked;
           onAcceptedReplay?.(replay);
-          return {...result,status:'accepted',accepted:{spec,signature,shortestPath,strandedStates,hybridWitness,blindActions:tested.actions}};
+          processRecent.remember(spec.title,[]);
+          return {...result,status:'accepted',accepted:{spec,signature,shortestPath,strandedStates,hybridWitness,blindActions:tested.actions,howToPlay:machineGuidance(spec,current.howToPlay)}};
         }
         if (tested.reason === 'unavailable' || abandon()) {
           diagnostics.push({stage:'playtester',code:tested.failure ?? 'cancelled'});

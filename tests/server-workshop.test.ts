@@ -11,6 +11,10 @@ import {checkCandidateDraft,design,runCandidate,playtest} from '../server/agents
 import {ModelBudget,ModelFailure,ModelPool} from '../server/model.ts';
 import type {ModelMessage,ModelRequest,ModelResponse,ModelTransport} from '../server/model.ts';
 import type {PuzzleSpec} from '../server/schema.ts';
+import {beforeEach} from 'node:test';
+import {processRecent} from '../server/variety.ts';
+beforeEach(() => processRecent.clear());
+
 
 const STARTER_MOVES = ['seat-amber','seat-cobalt','press','seat-cobalt','press'];
 const HYBRID_MOVES = ['throw','feed','release'];

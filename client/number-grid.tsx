@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CompletionNotice } from './puzzle-progress.tsx';
+import { recordTally } from './play-tally.ts';
 import './number-grid.css';
 
 const boards = [
@@ -71,6 +72,7 @@ export function NumberGrid({onComplete}: {onComplete:()=>void}) {
   }
   const next = () => selectBoard((boardIndex + 1) % boards.length);
   function hint() {
+    recordTally('sudoku','hints');
     const wrong = cells.findIndex((value,i)=>value !== 0 && value !== solution[i]);
     if (wrong >= 0) {
       setSelected(wrong);

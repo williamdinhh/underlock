@@ -12,6 +12,6 @@
 .number-grid-tools { flex: 1 1 240px; max-width: 420px; }
 .number-grid-numbers, .number-grid-actions { display: flex; flex-wrap: wrap; gap: var(--s8); margin: 0 0 var(--s16); }
 .number-grid-tools button { min-height: var(--tap); min-width: var(--tap); font-weight: 500; cursor: pointer; padding: var(--s8) var(--s16); }
-.number-grid-tools button:disabled { opacity: .5; }
+.number-grid-tools button:disabled { background: var(--mist); color: var(--muted); border-color: transparent; }
 .number-grid-message { min-height: 3em; line-height: 1.55; }
 @media (max-width: 650px) { .number-grid-game { padding: var(--s16); } }

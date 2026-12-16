@@ -374,7 +374,7 @@ test('live next puzzle keeps the current game during generation, retries failure
   await nextPanel(page).click();
   await expect(page.getByRole('heading', { name: 'The Token Press' })).toBeVisible();
   await expect(moves(page)).toHaveText(/01 move/);
-  await expect(page.getByRole('status').filter({ hasText: /agent is working/i })).toBeAttached();
+  await expect(page.getByRole('status').filter({ hasText: /AI is designing your puzzle/i })).toBeAttached();
   release();
   await expect(page.getByRole('status').filter({ hasText: 'Attempt 2' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'The Token Press' })).toBeVisible();
@@ -453,6 +453,7 @@ test('changing creation mode discards a late next-puzzle result', async ({ page 
   await nextPanel(page).click();
   await expect.poll(() => requested).toBe(true);
   await page.getByRole('button', { name: 'Create a puzzle', exact: true }).click();
+  await page.getByRole('region', { name: 'Challenge board' }).getByText('Bring your own', { exact: true }).click();
   await page.getByRole('region', { name: 'Challenge board' }).getByRole('button', { name: 'Brain teaser', exact: true }).click();
   release();
   await expect(page.getByLabel('Your candidate')).toBeVisible();

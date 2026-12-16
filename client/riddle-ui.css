@@ -1,0 +1,29 @@
+.pick { position: relative; min-width: 0; }
+.pick-cell { width: 100%; min-height: var(--tap); padding: var(--s4); border: 1px solid var(--control-line); border-radius: var(--r-ctl, 8px); background: var(--paper); color: var(--ink); font: 500 .875rem/1.2 var(--sans); overflow-wrap: anywhere; cursor: pointer; }
+.pick.filled .pick-cell { background: var(--mist); font-weight: 600; }
+.pick-empty { color: var(--muted); font-size: 1.125rem; }
+.pick-list { position: absolute; z-index: 5; inset-block-start: calc(100% + 4px); inset-inline-start: 0; display: grid; gap: 2px; min-width: max(100%, 9rem); max-width: 12rem; margin: 0; padding: var(--s4); list-style: none; border: 1px solid var(--control-line); border-radius: var(--r-ctl, 8px); background: var(--paper); animation: pick-in 120ms ease-out; }
+.pick-list.end { inset-inline-start: auto; inset-inline-end: 0; }
+.pick-list li { display: flex; align-items: center; min-height: 2.5rem; padding: 0 var(--s8); border-radius: 6px; font-size: .9375rem; cursor: pointer; }
+.pick-list li[aria-selected=true] { background: var(--mist); font-weight: 600; }
+.pick-list li:focus-visible { outline: 2px solid var(--deep); outline-offset: -2px; background: var(--mist); }
+.pick-list .pick-clear { color: var(--deep); font-weight: 500; }
+@media (hover: hover) and (pointer: fine) { .pick-list li:hover { background: var(--oat); } .pick-cell:hover:not(:disabled) { border-color: var(--deep); } }
+@keyframes pick-in { from { transform: translateY(-4px); } to { transform: none; } }
+.story { position: relative; }
+.story-pop { position: absolute; z-index: 5; inset-block-start: calc(100% + 4px); inset-inline-start: 0; width: min(24rem, 80vw); padding: var(--s16); border: 1px solid var(--control-line); border-radius: var(--r-ctl, 8px); background: var(--paper); }
+.story-pop p { margin: 0; line-height: 1.5; }
+.riddle-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s8); }
+.riddle-message { margin: 0; flex: 1 1 12rem; min-width: 0; font-weight: 500; line-height: 1.35; animation: pick-in 160ms ease-out; }
+.riddle-message:empty { display: none; }
+.riddle-quota { margin: 0; font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.riddle-head { display: flex; align-items: center; gap: var(--s16); flex-wrap: wrap; }
+.riddle-head h3 { margin: 0; }
+.riddle-head > span { font-size: .875rem; color: var(--muted); }
+.riddle-head .story { margin-inline-start: auto; }
+@media (prefers-reduced-motion: reduce) { .pick-list, .riddle-message { animation: none; } }
+@media (max-width: 600px) { .riddle-head { flex-wrap: nowrap; gap: var(--s8); } .riddle-head h3 { flex: 1 1 auto; min-width: 0; } }
+
+.riddle-head .how-to-pop-root + .story { margin-inline-start: 0; }
+.how-to-pop { inset-inline-start: auto; inset-inline-end: 0; width: min(26rem, 80vw); }
+.how-to-pop .how-to-body { padding: 0; }

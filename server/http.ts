@@ -24,10 +24,11 @@ const MIME:Record<string,string> = {
 };
 const CSP = "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'";
 
-function json(response:ServerResponse,status:number,body:unknown):void {
+function json(response:ServerResponse,status:number,body:unknown,extra:Record<string,string> = {}):void {
   response.writeHead(status,{
     'content-type':'application/json; charset=utf-8',
     'cache-control':'no-store',
+    ...extra,
   });
   response.end(JSON.stringify(body));
 }
@@ -37,6 +38,12 @@ function securityHeaders(response:ServerResponse):void {
   response.setHeader('referrer-policy','no-referrer');
   response.setHeader('x-frame-options','DENY');
   response.setHeader('content-security-policy',CSP);
+}
+
+const TUTOR_BODY_MAX = 8_192; // Tighten to 2_048 once the client stops sending its own copy of `history`.
+
+function pathnameOf(request:IncomingMessage):string {
+  try { return new URL(request.url ?? '/','http://127.0.0.1').pathname; } catch { return ''; }
 }
 
 function roomId(request:IncomingMessage):string|undefined {
@@ -54,7 +61,7 @@ function assertSameOrigin(request:IncomingMessage):void {
   }
 }
 
-async function readBody(request:IncomingMessage,maxBytes=2_048):Promise<Record<string,unknown>> {
+async function readBody(request:IncomingMessage,maxBytes=2_048,uniqueKeys:readonly string[] = []):Promise<Record<string,unknown>> {
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] ?? '')) {
     request.resume();
     throw new ApiFailure(415,'Send a JSON request.');
@@ -76,9 +83,17 @@ async function readBody(request:IncomingMessage,maxBytes=2_048):Promise<Record<s
     chunks.push(buffer);
   }
   try {
-    const parsed:unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const text = Buffer.concat(chunks).toString('utf8');
+    // JSON.parse keeps the last duplicate key; refuse bodies that repeat a guarded key.
+    for (const key of uniqueKeys) {
+      if ((text.match(new RegExp(`(?<!\\\\)"${key}"\\s*:`,'g'))?.length ?? 0) > 1) throw new ApiFailure(400,'Unexpected or missing request fields.');
+    }
+    const parsed:unknown = JSON.parse(text);
     if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) return parsed as Record<string,unknown>;
-  } catch { /* Deliberately emit the same public error for every JSON parse failure. */ }
+  } catch (error) {
+    if (error instanceof ApiFailure) throw error;
+    /* Deliberately emit the same public error for every JSON parse failure. */
+  }
   throw new ApiFailure(400,'That JSON request is not valid.');
 }
 
@@ -208,7 +223,7 @@ export function createHttpApp(workshop:Workshop,{dist=resolve('dist')}: {dist?:s
         }
         if (request.method !== 'POST') throw new ApiFailure(405,'Use the workshop application to call this endpoint.');
         assertSameOrigin(request);
-        const body = await readBody(request,pathname === '/api/challenge' ? LIMITS.bytes + 128 : undefined);
+        const body = await readBody(request,pathname === '/api/challenge' ? LIMITS.bytes + 128 : pathname === '/api/tutor' ? TUTOR_BODY_MAX : undefined,pathname === '/api/tutor' ? ['kind','boardId','step','message','history'] : []);
         if (pathname === '/api/session') {
           fields(body);
           const {id,snapshot} = workshop.session(roomId(request));
@@ -259,6 +274,27 @@ export function createHttpApp(workshop:Workshop,{dist=resolve('dist')}: {dist?:s
           const data = pathname === '/api/assembly-hint' ? workshop.hintAssembly(roomId(request),boardId,hasSlots ? body.slots as (string|null)[] : undefined) :
             workshop.revealAssembly(roomId(request),boardId);
           return json(response,200,data);
+        }
+        if (pathname === '/api/tutor') {
+          // `history` is accepted for older clients but ignored: the server keeps the conversation itself.
+          fields(body,'kind','boardId','step','message',...(Object.hasOwn(body,'history') ? ['history'] : []));
+          const {kind,step,message,history} = body;
+          if (kind !== 'logic' && kind !== 'liars' && kind !== 'assembly') throw new ApiFailure(400,'Choose a puzzle kind.');
+          if (typeof step !== 'number' || !Number.isInteger(step) || step < 0 || step > 100) throw new ApiFailure(400,'Choose a valid step.');
+          if (typeof message !== 'string' || message.length > 2_000) throw new ApiFailure(400,'Write a question of up to 400 characters.');
+          if (history !== undefined && (!Array.isArray(history) || history.length > 24)) throw new ApiFailure(400,'Provide the recent chat.');
+          const boardId = identifier(body.boardId);
+          const controller = new AbortController();
+          const disconnect = () => controller.abort();
+          if (response.destroyed) return;
+          response.once('close',disconnect);
+          try {
+            const result = await workshop.askTutor(roomId(request),{kind,boardId,step,message},controller.signal,request.socket.remoteAddress);
+            if (!response.destroyed) return json(response,200,result);
+            return;
+          } finally {
+            response.off('close',disconnect);
+          }
         }
         if (pathname === '/api/logic-practice') {
           fields(body);
@@ -329,7 +365,10 @@ export function createHttpApp(workshop:Workshop,{dist=resolve('dist')}: {dist?:s
     };
     void route().catch((error:unknown) => {
       if (response.destroyed || response.headersSent) return;
-      if (error instanceof ApiFailure) return json(response,error.status,{error:error.message});
+      if (error instanceof ApiFailure) {
+        const wait = error.retryAfter ?? ((error.status === 429 || error.status === 503) && pathnameOf(request) === '/api/tutor' ? 5 : undefined);
+        return json(response,error.status,{error:error.message},wait !== undefined ? {'retry-after':String(wait)} : {});
+      }
       return json(response,500,{error:'The workshop could not complete this request.'});
     });
   });

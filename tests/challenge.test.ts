@@ -6,6 +6,22 @@ import {puzzleBank} from '../server/puzzle-bank.ts';
 import type {ModelRequest, ModelResponse, ModelTransport} from '../server/model.ts';
 import {ModelBudget,ModelFailure,ModelPool} from '../server/model.ts';
 import {coachCode} from '../server/coach.ts';
+import {beforeEach} from 'node:test';
+import {processRecent} from '../server/variety.ts';
+import {assemblySeams} from '../server/assembly.ts';
+import {codeSeams} from '../server/deduction.ts';
+import {driftSeams} from '../server/drift.ts';
+import {escapeSeams} from '../server/escape.ts';
+
+// The server draws secret codes, tile orders and drift seeds itself. These tests need known secrets.
+beforeEach(() => {
+  processRecent.clear();
+  codeSeams.pickAnswer = () => '01234';
+  assemblySeams.pickOrder = () => [5,1,3,0,4,2];
+  driftSeams.pickSeed = () => '42';
+  escapeSeams.pickPattern = () => 'alternate';
+});
+
 
 function transport(handle:(request:ModelRequest)=>ModelResponse):ModelTransport {
   return {model:'challenge-fixture',async complete(request) {return handle(request);}};
@@ -209,14 +225,15 @@ test(`${columns}-column spatial boards accept unique placements and gate the rep
 });
 }
 
-function routeProvider() {
+let routeTitles = 0;
+function routeProvider(stable = false) {
   return transport(request=>{
     const prompt = request.messages[0].content ?? '';
     if (prompt.startsWith('Invent a spatial')) return text({
-      title:'Assembly checkpoint',labels:['Sun','Cloud','Moon','Peak','Lake','Star'],order:[6,2,4,1,5,3],
+      title:stable ? 'Assembly checkpoint' : `Assembly checkpoint ${++routeTitles}`,labels:['Sun','Cloud','Moon','Peak','Lake','Star'],order:[6,2,4,1,5,3],
     });
-    if (prompt.startsWith('Design a mechanical escape exit')) return text({title:'Exit checkpoint',pattern:'alternate'});
-    if (prompt.startsWith('Invent an original title')) return text({title:'Route code',answer:'01234'});
+    if (prompt.startsWith('Design a mechanical escape exit')) return text({title:`Exit checkpoint ${++routeTitles}`});
+    if (prompt.startsWith('Invent an original title')) return text({title:`Route code ${++routeTitles}`});
     const observed = request.messages.findLast(message=>message.role==='tool');
     if (request.tools?.some(tool=>tool.function.name==='submit_guess')) {
       if (observed) return {message:{role:'assistant',content:null,tool_calls:[call('submit_guess',{
@@ -258,7 +275,7 @@ test('escape routes withhold the verified 3D station until the assembly is solve
     assert.ok(next.readyToken);
     const final = workshop.dispatch(id,snapshot.game.scene.id,{type:'open',readyToken:next.readyToken});
     assert.equal(final.experience,'escape');
-    assert.equal(final.game.scene.title,'Exit checkpoint');
+    assert.equal(final.game.scene.title,'Exit checkpoint 2');
     assert.equal(final.game.observation.solved,false);
   } finally {workshop.shutdown();}
 });
@@ -303,7 +320,7 @@ test('Impossible routes publish one station at a time and only unlock the machin
 test('manual Next changes the gameplay family and rejects a repeated board without replacing it',async ()=>{
   let now = 0;
   let requests = 0;
-  const wrapped = routeProvider();
+  const wrapped = routeProvider(true);
   const provider:ModelTransport = {model:wrapped.model,complete(request,signal) {
     requests++;
     return wrapped.complete(request,signal);
@@ -327,6 +344,7 @@ test('manual Next changes the gameplay family and rejects a repeated board witho
     assert.equal(opened.assembly.difficulty,'hard');
     assert.equal(workshop.view(id).game.scene.id,state.game.scene.id);
     now += 6_000;
+    processRecent.clear();
     const duplicate = await workshop.createCode(id,signal,false,'hard','assembly');
     assert.equal(duplicate.status,'unsolved');
     assert.equal(workshop.hintAssembly(id,opened.assembly.id).used,1);
