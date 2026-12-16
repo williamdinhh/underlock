@@ -23,11 +23,11 @@ The movement category uses original boards, art, and rules inside the same creat
 
 ## Personas and jobs
 
-A new player needs a clear objective and an obvious experiment. A repeat player wants a different verified puzzle and control over next difficulty. A keyboard, phone, or graphics-limited player needs the same public information and actions. An evaluator can open a short, truthful description of the design and blind testing workflow.
+A new player needs a clear objective and an obvious experiment. A repeat player wants a different verified puzzle and control over next difficulty. A keyboard, phone, or graphics-limited player needs the same public information and actions. An evaluator can open a short, truthful description of the design and checking workflow.
 
 ## Information architecture
 
-The largest surface is the workbench. An Objective strip (its label visually hidden) sits above a dedicated feedback row for the first experiment, latest response, and changed readings. The separate responsive 3D area stays clear of the feedback card as its text wraps. Native controls sit immediately below, with detailed history and exact signal states in Journal. Settings contains camera, sound, and generation preferences. New puzzle requests a verified replacement and reports generation in place. Puzzle Start opens as a dialog on the first visit and whenever the player chooses Find my puzzle. It uses a favorite and a starting challenge level. Later recommendations use actual play. Puzzle map opens a tab-scoped record of completed formats. Fullscreen keeps the objective, response, and controls together.
+The largest surface is the workbench. An Objective strip (its label visually hidden) sits above a dedicated feedback row for the first experiment, latest response, and changed readings. The separate responsive 3D area stays clear of the feedback card as its text wraps. Native controls sit immediately below, with detailed history and exact signal states in Journal. Settings contains camera, sound, and generation preferences. New puzzle requests a verified replacement and reports generation in place. Puzzle Start opens as a dialog on the first visit and whenever the player chooses Find my puzzle. It is a six-question mini quiz (five scored, one preference) that recommends a level and puzzle type; type cards state what you do and the skill. A new puzzle is created only on request, never on page load. Later recommendations use actual play. Puzzle map opens a tab-scoped record of completed formats. Fullscreen keeps the objective, response, and controls together.
 
 ## Page structure
 
@@ -68,7 +68,7 @@ Twenty tells of generated, over-decorated UI. The interface must pass every one;
 8. **Boxes inside boxes:** one border level, the outer card (stage, boards, dialogs). Inner clues, statements, grids and hints are light fills with no border; a 1px border appears only on a control.
 9. **Over-detailed diagrams:** none. Page structure is described in bullets, not drawn.
 10. **Verbose text:** every line carries information. No helper sentences that restate the screen (the riddle boards open with no instructions line; hints show once).
-11. **Code breadcrumbs:** no `Logic riddle · hard · Workshop bank` style lines. Source appears as one plain sentence, only when a puzzle came from the bank.
+11. **Code breadcrumbs:** no `Logic riddle · hard · Workshop bank` style lines. Source appears as one plain origin sentence built from the checks that actually ran, never as a dotted breadcrumb.
 12. **Section numbering:** none on headings. Clue and statement numbers stay as plain numerals because feedback refers to them.
 13. **Eyebrows:** no small label above a heading. A label a screen reader needs (the Objective, the response label) is visually hidden.
 14. **Dithering and grain:** none. Surfaces are flat fills.
@@ -128,11 +128,19 @@ A short set that matters most. Each effect answers what changed, where it went, 
 - **Walkthrough:** an optional practice gate exercises the same 3D renderer, response popup, hints, reset, and journal. Its controls demonstrate cause and effect without touching the active round. Reduced motion preserves the clues and controls.
 - **Controls and observation:** native controls with a visible focus ring and at least 44px targets. Reset and Hint remain nearby. The authoritative observation and move count sit together above the 3D stage; a solve uses text and a check mark.
 - **Part signals:** a plain readout with no nested cards. Every part shows state text and its exact value from 0 to 3. The readout is not contingent on WebGL.
+- **How to play:** one short guide per puzzle type, written from templates (an optional designer line passes a server filter first). Most boards use a collapsible panel that is open on the first visit to a type; riddles use a header popover so the grid keeps its place.
+- **Create panel:** leads with one Next for you card (a recommended type and level from a small per-browser play tally and the quiz) with Play this as an explicit action; the type cards follow, and Brain teaser, Load a machine and Design an idea sit in a collapsed Bring your own. Nothing is generated until the player acts.
 - **Journal and Next puzzle:** the journal holds a bounded chronological log and signal readings. The shared completion panel gives the next action for the current mode. Puzzle map separately shows what the player has completed in this browser tab.
 
 ## Accessibility
 
 Target WCAG 2.2 AA, not a certification claim. Text pairs must reach 4.5:1, or 3:1 for large text; meaningful icons and control outlines target 3:1. Check the actual authored palette, not the approximate hex references. Tab reaches a skip link and every action or disclosure. Visible focus uses deep blue on light surfaces and mist on the deep masthead; focus and gold selection are distinct. On puzzle change, focus moves to the next machine heading. Report new observations through a polite status and preserve meaning in forced colors and reduced motion. Use shapes, names, text, and numeric values in addition to hue.
+
+- **Verified pairs (tests/ui.contrast.spec.ts, 1440px and 390px):** every visible text node, placeholder, input/select outline and focus ring on the workbench, dialogs, Create tabs, Mini Sudoku, movement, riddles and code boards.
+- `--cream` on `--deep` (code board, masthead, completed panel) is about 6.6:1; `--ink` on `--gold` and `--mist` is well above 4.5:1; `--muted` on `--cream`, `--paper` and `--oat` stays above 4.5:1.
+- Disabled controls use `--muted` on `--mist` (about 4.5:1) rather than opacity; placeholders use `--muted`.
+- Focus rings are `--deep` on light surfaces and `--cream` on the code board; scratch-pad checkboxes keep `--deep` because they sit on paper chips.
+- Movement board marks use ink on amber and white on the darkened blue (`#2f6f86`), so symbols never rely on hue alone.
 
 ## Responsive behavior
 
@@ -162,7 +170,7 @@ Desktop uses one 1140px maximum container with 48px gutters, decreasing to 24px 
 
 ## Content voice
 
-Use short, curious, concrete language: “Try a control, then note what changes.” Prefer descriptions of effects to explanations of hidden causes. Say “Hint,” “Field notes,” and “Blind playtest,” not “AI magic.” Do not duplicate an observation as another live announcement.
+Use short, curious, concrete language: “Try a control, then note what changes.” Prefer descriptions of effects to explanations of hidden causes. Say “Hint,” “Field notes,” and “Blind playtest” (only for riddles and generated machines; code-built boards say “tool-assisted check”), not “AI magic.” Show one plain origin line (AI-designed, built by code from a seed, hand-written, or player-supplied) and name the checks that actually ran. Do not duplicate an observation as another live announcement.
 
 ## Attention and persuasion
 
@@ -181,7 +189,7 @@ Six ideas that shape the page, each tied to something Underlock already does.
 
 React owns the accessible controls, dialogs, and server snapshots. A direct Three.js renderer owns hit-testing, projected labels, the tabletop and first-person cameras, and demand-only frames. The Web Audio cues use generated oscillators. Shared CSS links from the HTML entry so the no-script guide is styled. Use dynamic viewport units for viewport-relative height. Node serves the built assets. Test via `npm run check`, `npm run build`, and `npm run test:e2e`.
 
-**Redesigned flat 2026-12-15 per owner feedback.** **Verified for the current theme:** typecheck and production build, 94 Node tests, and 39 Chromium tests. The browser checks cover the authored OKLCH contrast pairs, visible focus and 44px targets at phone widths, reduced motion, the styled no-script guide, actual pointer and touch play on both seed mechanics, and equivalent exact readings with WebGL disabled.
+**Redesigned flat 2026-12-15 per owner feedback.** **Verified for the current theme:** typecheck and production build, 251 Node tests, and 110 passing Chromium tests. The browser checks cover the authored OKLCH contrast pairs, visible focus and 44px targets at phone widths, reduced motion, the styled no-script guide, actual pointer and touch play on both seed mechanics, and equivalent exact readings with WebGL disabled.
 
 **Verification scope:** the browser suite covers responsive framing, feedback clearance, touch and keyboard play, reduced motion, and the Puzzle Start dialog. Check the deployed share preview when a public URL is available.
 

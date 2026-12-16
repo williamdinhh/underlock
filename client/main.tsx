@@ -1,14 +1,18 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Action, DifficultyDirection, Game, MechanicPreference, Part, PuzzleProfile, Snapshot } from '../shared/public.ts';
+import type { GenerationRequest } from './challenge.tsx';
 import { BenchBoundary } from './bench-fallback.tsx';
 import { Icon } from './icons.tsx';
+import { originLabel, gameOrigin } from './origin.ts';
 import type { IconName } from './icons.tsx';
 import { useWorkshop } from './workshop.ts';
 import { Walkthrough } from './walkthrough.tsx';
+import { recordTally } from './play-tally.ts';
 import { PlayDialog } from './play-dialog.tsx';
 import { CompletionNotice, isPuzzleType, PuzzleMap, type PuzzleType } from './puzzle-progress.tsx';
-import { PuzzleStart, difficultyGuide, puzzleTypes, readPuzzleProfile, savePuzzleProfile } from './puzzle-start.tsx';
+import { PuzzleStart, difficultyGuide, readPuzzleProfile, savePuzzleProfile } from './puzzle-start.tsx';
+import { machineTypes } from './puzzle-types.ts';
 import { playGameSound, unlockGameAudio } from './game-audio.ts';
 import { ChallengeBoard } from './challenge.tsx';
 import './theme.css';
@@ -116,19 +120,19 @@ function NextPreferences({ snapshot, busy, changeDifficulty, changeMechanic }: P
   const live = snapshot.mode === 'live';
   if (!live && snapshot.queue.availableSource !== 'bank') return null;
   return <div className="next-preferences">
-    <label className="setting-row">Puzzle type
+    <label className="setting-row">Machine type
       <select value={snapshot.queue.mechanicPreference ?? 'mix'} disabled={!!busy}
         aria-describedby="mechanic-description"
         onChange={event => changeMechanic(event.target.value as MechanicPreference)}>
-        {Object.entries(puzzleTypes).map(([id,type]) => <option key={id} value={id}>{type.label}</option>)}
+        {Object.entries(machineTypes).map(([id,type]) => <option key={id} value={id}>{type.label}</option>)}
       </select>
     </label>
-    <p id="mechanic-description" className="setting-description">{puzzleTypes[snapshot.queue.mechanicPreference ?? 'mix'].description}</p>
+    <p id="mechanic-description" className="setting-description">{machineTypes[snapshot.queue.mechanicPreference ?? 'mix'].description}</p>
     {snapshot.queue.mechanicPreference && snapshot.queue.mechanicPreference !== 'mix' &&
-      <p className="setting-description">A favorite comes up more often. Other types still appear.</p>}
+      <p className="setting-description">A favorite comes up more often. Other machine types still appear.</p>}
     <details className="pipeline type-guide">
-      <summary>What are the puzzle types? <Icon name="chevron"/></summary>
-      <dl>{Object.entries(puzzleTypes).map(([id,type]) => <div key={id}><dt>{type.label}</dt><dd>{type.description}</dd></div>)}</dl>
+      <summary>What are the machine types? <Icon name="chevron"/></summary>
+      <dl>{Object.entries(machineTypes).map(([id,type]) => <div key={id}><dt>{type.label}</dt><dd>{type.description}</dd></div>)}</dl>
     </details>
     {live && <div className="difficulty">
       <div><strong>{snapshot.queue.availableSource === 'bank' ? 'Generated puzzle difficulty' : 'Next difficulty'}</strong><span>{snapshot.queue.nextDifficulty ?? 'Medium'}{snapshot.queue.difficultyMode !== 'manual' ? ' · Adaptive' : ''}</span></div>
@@ -240,7 +244,7 @@ function App() {
   const [panel, setPanel] = useState<Panel | null>(() => savedProfile === undefined ? 'start' : null);
   const [workspace,setWorkspace] = useState<Workspace>('machine');
   const activeWorkspace = useRef<'machine'|'puzzle'>('machine');
-  const [nextRequest,setNextRequest] = useState(0);
+  const [nextRequest,setNextRequest] = useState<GenerationRequest>({id:0});
   const [generating,setGenerating] = useState(false);
   const [bankOpen,setBankOpen] = useState(false);
   const [completionDismissed,setCompletionDismissed] = useState(false);
@@ -261,6 +265,10 @@ function App() {
   });
   const previous = useRef<Game | null>(null);
   const pendingHeadingFocus = useRef(false);
+  // Per-machine play tally markers: one 'played' on the first move, one 'solved' per machine.
+  const machinePlayed = useRef('');
+  const machineSolved = useRef('');
+  const machineStart = useRef(0);
   const shell = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const kit = snapshot?.game;
@@ -276,15 +284,25 @@ function App() {
   }, [completions]);
 
   useEffect(() => {
-    if (solved) recordCompletion(snapshot?.experience ?? 'machine');
-  },[solved,snapshot?.experience,recordCompletion]);
+    if (!solved) return;
+    recordCompletion(snapshot?.experience ?? 'machine');
+    if (kit && machineSolved.current !== kit.scene.id) {
+      machineSolved.current = kit.scene.id;
+      const type = snapshot?.experience ? 'escape' : 'machine';
+      recordTally(type,'solved');
+      if (machineStart.current) recordTally(type,'ms',Date.now() - machineStart.current);
+    }
+  },[solved,kit,snapshot?.experience,recordCompletion]);
 
+  // Restore the saved profile's starter on load. No model call happens here: generation only follows an explicit player action.
   useEffect(() => {
     if (restoredProfile.current || !snapshot || busy || !savedProfile || savedProfile === 'skip') return;
     restoredProfile.current = true;
-    if (!snapshot.calibrated && !snapshot.game.actionsTaken && snapshot.game.source === 'seed') {
-      void mutate('calibrate',savedProfile);
-    }
+    void (async () => {
+      if (!snapshot.calibrated && !snapshot.game.actionsTaken && snapshot.game.source === 'seed') {
+        await mutate('calibrate',{mechanic:savedProfile.mechanic,pace:savedProfile.pace});
+      }
+    })();
   }, [snapshot, busy, savedProfile, mutate]);
 
   useEffect(() => {
@@ -362,10 +380,14 @@ function App() {
 
   async function startPuzzle(profile: PuzzleProfile) {
     restoredProfile.current = true;
-    if (await mutate('calibrate',profile)) {
+    if (await mutate('calibrate',{mechanic:profile.mechanic,pace:profile.pace})) {
       savePuzzleProfile(profile);
       setSavedProfile(profile);
       setPanel(null);
+      // The matching starter is only a placeholder: ask for a puzzle of the chosen type and level.
+      // Live, that is an AI-designed puzzle. Offline, the board opens the matching practice puzzle.
+      setWorkspace(activeWorkspace.current);
+      setNextRequest(value => ({id:value.id + 1,kind:profile.format ?? 'next-generated',difficulty:profile.level}));
     }
   }
 
@@ -378,7 +400,7 @@ function App() {
     if (!snapshot || busy || generating) return;
     if (snapshot.mode === 'live') {
       setWorkspace(activeWorkspace.current);
-      setNextRequest(value => value + 1);
+      setNextRequest(value => ({id:value.id + 1,kind:'next-generated'}));
     } else {
       changeWorkspace('machine');
       setBankOpen(true);
@@ -396,6 +418,11 @@ function App() {
 
   async function perform(action: Action) {
     if (busy || solved) return;
+    if (kit && machinePlayed.current !== kit.scene.id) {
+      machinePlayed.current = kit.scene.id;
+      machineStart.current = Date.now();
+      if (!snapshot?.experience) recordTally('machine','played');
+    }
     setActionCue({partId: action.partId, id: ++cueCount.current});
     if (sound) { unlockGameAudio(); playGameSound('action'); }
     if (await mutate('action', { actionId: action.id }, action.id)) {
@@ -409,14 +436,16 @@ function App() {
     changeDifficulty: (direction: DifficultyDirection) => { void mutate('difficulty', { direction }); },
     changeMechanic: (mechanic: MechanicPreference) => { void mutate('mechanic', { mechanic }); },
   };
+  const originText = kit ? originLabel(gameOrigin(kit)) : undefined;
   const finishedTitle = snapshot?.experience === 'trial' ? 'Impossible route complete!' :
     snapshot?.experience === 'escape' ? 'Escape route complete!' : 'Puzzle complete!';
   const nextDifficulty = snapshot?.queue.nextDifficulty;
   const recommendedDifficulty = snapshot?.recommendedStudioDifficulty ??
     (nextDifficulty === 'expert' ? 'expert' : nextDifficulty ? 'hard' : undefined);
-  const starterPreference = savedProfile && savedProfile !== 'skip' ? savedProfile.mechanic : undefined;
-  const recommendedFormat = starterPreference === 'sequence' ? 'code-board' : starterPreference === 'routing' ? 'assembly-board' :
-    starterPreference === 'hybrid' ? 'escape-board' : starterPreference === 'balance' ? 'linked-board' : undefined;
+  const profile = savedProfile && savedProfile !== 'skip' ? savedProfile : undefined;
+  const legacyFormat = {sequence:'code-board',routing:'assembly-board',hybrid:'escape-board',balance:'linked-board'} as const;
+  const recommendedFormat = profile?.format ?? (profile && profile.mechanic !== 'mix' ? legacyFormat[profile.mechanic] : undefined);
+  const recommendedLevel = profile?.level ?? recommendedDifficulty;
   return <div ref={shell} className={`game-shell${immersive ? ' immersive' : ''}${snapshot?.experience ? ' escape-room' : ''}`}>
     <a className="skip" href="#objective">Skip to puzzle</a>
     <Header status={status} enabled={!!kit} pending={generating} live={snapshot?.mode === 'live'} immersive={immersive}
@@ -434,7 +463,7 @@ function App() {
           if (ok) changeWorkspace('machine');
           return ok;
         }}
-        nextRequest={nextRequest} onPending={setGenerating} onComplete={recordCompletion} recommendedDifficulty={recommendedDifficulty} recommendedFormat={recommendedFormat}
+        nextRequest={nextRequest} onPending={setGenerating} onComplete={recordCompletion} recommendedDifficulty={recommendedLevel} recommendedFormat={recommendedFormat}
         machine={<>
       <div className="workspace-heading">
         <div>
@@ -442,7 +471,7 @@ function App() {
           {snapshot.experience && <p className="escape-station">{snapshot.experience === 'trial' ? 'Impossible route' : 'Escape route'}, final station</p>}
         </div>
         <div className="specimen"><span className="micro">Difficulty</span><strong>{kit.difficulty}</strong>
-          {kit.source === 'generated' && <span className="verified-puzzle" aria-label="Verified and blind playtested"><Icon name="check"/>Agent verified</span>}
+          {originText && <span className="origin-line">{originText}</span>}
         </div>
       </div>
       {solved && !completionDismissed && <CompletionNotice title={finishedTitle} detail="Your solve is marked on the puzzle map."
@@ -486,8 +515,8 @@ function App() {
         <ActionDock game={kit} busy={busy} selectedPart={pickedPart ?? lastPart}
           apply={action => { void perform(action); }}
           reset={() => { void mutate('reset').then(ok => { if (ok) { setLastPart(null); setPickedPart(null); setActionCue(undefined); } }); }}
-          hint={() => { void mutate('hint'); }}/>
-        <Walkthrough view={view} sound={sound}/>
+          hint={() => { recordTally(snapshot.experience ? 'escape' : 'machine','hints'); void mutate('hint'); }}/>
+        <Walkthrough view={view} sound={sound} extra={kit.howToPlay}/>
       </div>
       </>}/>
     </main> : <main className="wrap loading-page" id="objective" tabIndex={-1}><div className="blank-stage">
@@ -498,7 +527,7 @@ function App() {
     </div></main>}
     {kit && snapshot && panel && <PlayDialog key={panel} title={{start:'Puzzle Start',journal:'Journal',settings:'Settings',map:'Puzzle map'}[panel]} onClose={closePanel}>
       {error && <p className="dialog-error" role="alert">{error}</p>}
-      {panel === 'start' && <PuzzleStart busy={!!busy} start={profile => { void startPuzzle(profile); }} skip={closePanel}/>}
+      {panel === 'start' && <PuzzleStart busy={!!busy} live={snapshot?.mode === 'live'} start={profile => { void startPuzzle(profile); }} skip={closePanel}/>}
       {panel === 'journal' && <><Evidence game={kit}/><PartReadout game={kit}/></>}
       {panel === 'map' && <PuzzleMap completed={completions}/>}
       {panel === 'settings' && <>

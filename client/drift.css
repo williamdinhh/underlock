@@ -1,5 +1,5 @@
 /* Movement boards keep their functional colours (walls, floor, beacons, gates); the frame is flat. */
-.drift { --drift-amber: #e9a448; --drift-blue: #418da8; color: var(--ink); background: var(--oat); border: 1px solid var(--line); padding: var(--s24); }
+.drift { --drift-amber: #e9a448; --drift-blue: #2f6f86; color: var(--ink); background: var(--oat); border: 1px solid var(--line); padding: var(--s24); }
 .drift-heading { display: flex; justify-content: space-between; gap: var(--s24); align-items: center; margin-bottom: var(--s24); }
 .drift-heading h1 { margin: 0; }
 .drift-heading p:last-child { max-width: 70ch; margin: var(--s8) 0 0; line-height: 1.55; color: var(--muted); }
@@ -14,13 +14,13 @@
 .drift-tile-wall { background: #376a68; border: 1px solid #447b76; }
 .drift-tile.in-trail:not(.drift-tile-wall)::after { content: ''; width: 18%; aspect-ratio: 1; border-radius: 50%; background: rgb(255 255 255 / .5); position: absolute; }
 .drift-beacon, .drift-gate, .drift-brake-mark, .drift-exit-mark, .drift-start-mark { position: relative; z-index: 1; display: grid; place-items: center; line-height: 1; }
-.drift-beacon { width: 58%; aspect-ratio: 1; border: 2px solid rgb(255 255 255 / .7); border-radius: 50%; font-size: clamp(.7rem, 3vw, 1.5rem); color: #fff7dd; }
+.drift-beacon { width: 58%; aspect-ratio: 1; border: 2px solid rgb(255 255 255 / .7); border-radius: 50%; font-size: clamp(.7rem, 3vw, 1.5rem); color: #fff; }.drift-tile-a .drift-beacon { color: var(--ink); }
 .drift-tile-a .drift-beacon { background: var(--drift-amber); }.drift-tile-b .drift-beacon { background: var(--drift-blue); }
 .drift-gate { width: 70%; height: 75%; color: #fff7dc; border-radius: var(--s4); font: 900 clamp(.8rem, 3vw, 1.8rem)/1 var(--sans); }
-.drift-tile-a .drift-gate { background: #ce8e3d; }.drift-tile-b .drift-gate { background: #4b96a9; }.drift-tile.is-open .drift-gate { background: transparent; color: #609e99; }
-.drift-brake-mark { width: 60%; aspect-ratio: 1; border: 2px solid #548b84; border-radius: 50%; color: #447e77; font: 700 clamp(.8rem, 3vw, 1.6rem)/1 var(--sans); }
+.drift-tile-a .drift-gate { background: #ce8e3d; color: var(--ink); }.drift-tile-b .drift-gate { background: #2f6f86; color: #fff; }.drift-tile.is-open .drift-gate { background: transparent; color: #285a56; }
+.drift-brake-mark { width: 60%; aspect-ratio: 1; border: 2px solid #548b84; border-radius: 50%; color: #285a56; font: 700 clamp(.8rem, 3vw, 1.6rem)/1 var(--sans); }
 .drift-exit-mark { width: 65%; aspect-ratio: 1; border-radius: var(--s4); background: #d1e887; color: #316250; font: 700 clamp(.8rem, 3vw, 1.6rem)/1 var(--sans); }
-.drift-start-mark { color: #86b7aa; font-size: .75rem; }
+.drift-start-mark { color: #285a56; font-size: .75rem; }
 .drift-courier { position: absolute; z-index: 3; aspect-ratio: 1; transform: translate(-50%, -50%); transition: left 105ms linear, top 105ms linear; border: 3px solid #fff8e5; border-radius: 50%; background: #eb7959; display: grid; place-items: center; }
 .drift-courier span { width: 40%; height: 40%; border-radius: 50% 50% 40% 40%; background: #fff3d8; }
 .drift-side-heading > span { color: var(--muted); }
@@ -28,8 +28,8 @@
 .drift-side-heading p { color: var(--muted); font-size: .875rem; line-height: 1.43; margin: 0; }
 .drift-progress { margin: var(--s16) 0; }
 .drift-progress div { display: flex; gap: var(--s8); align-items: center; padding: var(--s8) 0; font-size: .875rem; }
-.drift-progress i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: white; }
-.drift-progress i.amber { background: #d89743; }.drift-progress i.blue { background: #529aae; }
+.drift-progress i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; }
+.drift-progress i.amber { background: #d89743; color: var(--ink); }.drift-progress i.blue { background: #2f6f86; }
 .drift-progress strong { margin-left: auto; color: var(--muted); font-size: .875rem; font-weight: 500; }
 .drift-progress .done strong { color: var(--deep); }
 .drift-legend { display: grid; gap: var(--s8); color: var(--muted); font-size: .875rem; }
@@ -39,7 +39,7 @@
 .drift-pad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); gap: var(--s4); justify-content: center; margin: var(--s8) 0; }
 .drift-pad button { padding: 0; border: 0; border-radius: var(--r-ctl, 8px); background: var(--deep); color: var(--cream); font-size: 1.25rem; font-weight: 600; }
 .drift-pad .up { grid-column: 2; }.drift-pad .left { grid-column: 1; grid-row: 2; }.drift-pad .down { grid-column: 2; grid-row: 2; }.drift-pad .right { grid-column: 3; grid-row: 2; }
-.drift button { cursor: pointer; }.drift button:disabled { opacity: .5; cursor: default; }
+.drift button { cursor: pointer; }.drift button:disabled { background: var(--mist); color: var(--muted); border-color: transparent; cursor: default; }
 .drift-actions { display: flex; flex-wrap: wrap; gap: var(--s8); }
 .drift-actions button { flex: 1 1 auto; white-space: normal; line-height: 1.25; padding: var(--s8); border: 1px solid var(--control-line); background: var(--paper); color: var(--ink); font-weight: 500; }
 .drift-feedback { min-height: 1.5em; margin: var(--s8) 0 0; font-size: .875rem; font-weight: 500; color: var(--deep); }
@@ -53,12 +53,12 @@
 .drift-switchback .drift-rink { background: #e7c6a9; border-color: #f4dfc4; }
 .drift-switchback .drift-tile { background: #efd6bd; border-color: rgb(105 61 45 / .13); }
 .drift-switchback .drift-tile-wall { background: #956d5a; border-color: #a77e68; }
-.drift-switchback .drift-tile-brake .drift-brake-mark { border-radius: var(--s4); background: #a66449; border-color: #814b3b; color: #fff5de; }
+.drift-switchback .drift-tile-brake .drift-brake-mark { border-radius: var(--s4); background: #8f5238; border-color: #6e3b2a; color: #fff5de; }
 .drift-echo .drift-rink-wrap { background: #51456f; }
 .drift-echo .drift-rink { background: #c6bcdf; border-color: #e3dbf4; }
 .drift-echo .drift-tile { background: #dcd5ee; border-color: rgb(77 64 113 / .12); }
 .drift-echo .drift-tile-wall { background: #776a99; border-color: #8b7dad; }
-.drift-echo .drift-tile-brake .drift-brake-mark { border: 0; color: #a99fc4; }
+.drift-echo .drift-tile-brake .drift-brake-mark { border: 0; color: #4d4071; }
 @media (max-width: 760px) {
   .drift-layout { display: flex; flex-direction: column; align-items: stretch; gap: var(--s8); }
   .drift-side { display: contents; }

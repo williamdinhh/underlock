@@ -1,4 +1,5 @@
-import {createHash} from 'node:crypto';
+import {createHash,randomInt} from 'node:crypto';
+import {avoidFrom,drawIngredients,processRecent} from './variety.ts';
 import type {StudioDifficulty} from '../shared/challenge.ts';
 import {moveDrift, routeDrift, startDrift, verifyDrift} from '../shared/drift.ts';
 import type {DriftBoard, DriftDirection} from '../shared/drift.ts';
@@ -61,20 +62,25 @@ function sample(seed:string,title:string,difficulty:StudioDifficulty,excluded:Re
 const planTool:ModelTool={type:'function',function:{name:'plan_route',description:'Find a route from your current position using the visible board and the public movement rules.',parameters:{type:'object',properties:{},additionalProperties:false}}};
 const moveTool:ModelTool={type:'function',function:{name:'move',description:'Execute a sequence of directional moves from your current position under the board’s movement rules. Returns the resulting public state.',parameters:{type:'object',properties:{directions:{type:'array',items:{type:'string',enum:['up','down','left','right']},minItems:1,maxItems:100}},required:['directions'],additionalProperties:false}}};
 
+/** Test seam: the board seed is drawn here, never chosen by the model. */
+export const driftSeams:{pickSeed:()=>string} = {pickSeed:() => String(randomInt(2147483647))};
+
 export async function createDrift(context:AgentContext,difficulty:StudioDifficulty,excluded:ReadonlySet<string>=new Set(),requestedVariant?:'glide'|'switchback'|'echo'):Promise<{board?:DriftBoard;signature?:string;summary:string}> {
   let seed:string|undefined, title:string|undefined;
   try {
-    const response=await context.pool.complete(context.transport,{messages:[
-      {role:'system',content:'Invent a fresh movement puzzle seed. Return only JSON with a short evocative title and an integer seed from 0 to 2147483647: {"title":"...","seed":123}. Do not include instructions.'},
-      {role:'user',content:`Create a ${difficulty} puzzle seed.`},
-    ],maxTokens:150},context.budget);
+    const ing=drawIngredients(3,0);
+    const avoid=avoidFrom(processRecent);
+    const response=await context.pool.complete(context.transport,{role:'themer',messages:[
+      {role:'system',content:'Invent a fresh movement puzzle seed. Return only JSON with a short evocative title: {"title":"..."}. The board itself is generated elsewhere. Do not include instructions.'},
+      {role:'user',content:`Create a ${difficulty} puzzle title.\nREQUIRED: set it in ${ing.setting}; work in one of these nouns: ${ing.nouns.join(', ')}.${avoid.titles.length ? ` Do not reuse these titles: ${avoid.titles.slice(-10).join('; ')}.` : ''}`},
+    ],maxTokens:150,temperature:1},context.budget);
     const raw=response.message.content?.trim() ?? '';
     if (Buffer.byteLength(raw)>2000) throw Error('oversized');
     const value:unknown=JSON.parse(/^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(raw)?.[1] ?? raw);
     if (value && typeof value==='object' && !Array.isArray(value)) {
       const obj=value as Record<string,unknown>;
-      if (typeof obj.title==='string' && obj.title.trim().length>0 && obj.title.length<=60 && !/[\p{Cc}\p{Cf}]/u.test(obj.title) && Number.isInteger(obj.seed) && (obj.seed as number)>=0 && (obj.seed as number)<=2147483647) {
-        title=obj.title.trim();seed=String(obj.seed);
+      if (typeof obj.title==='string' && obj.title.trim().length>0 && obj.title.length<=60 && !/[\p{Cc}\p{Cf}]/u.test(obj.title) && !avoid.titles.includes(obj.title.trim().toLowerCase())) {
+        title=obj.title.trim();seed=driftSeams.pickSeed();
       }
     }
   } catch { /* Invalid seeds and model failures cannot produce a board. */ }
@@ -91,7 +97,7 @@ export async function createDrift(context:AgentContext,difficulty:StudioDifficul
   ];
   try {
     for (let turn=0;turn<5 && !state.solved;turn++) {
-      const response=await context.pool.complete(context.transport,{messages:[...messages],tools:[planTool,moveTool],maxTokens:500},context.budget);
+      const response=await context.pool.complete(context.transport,{role:'tool-solver',messages:[...messages],tools:[planTool,moveTool],maxTokens:500},context.budget);
       const toolCalls=response.message.tool_calls ?? [];
       if (!toolCalls.length) break;
       messages.push(response.message);
@@ -117,6 +123,7 @@ export async function createDrift(context:AgentContext,difficulty:StudioDifficul
       }
     }
   } catch { /* Budget, cancellation, and model failures leave the board unpublished. */ }
-  if (!state.solved || context.budget.signal.aborted) return {summary:'The Drift board was not solved by the blind playtester.'};
-  return {...candidate,summary:'The generated Drift board passed verification and a fresh blind playtest.'};
+  if (!state.solved || context.budget.signal.aborted) return {summary:'The Drift board was not solved by the AI solver.'};
+  processRecent.remember(title,[]);
+  return {...candidate,summary:'The board was drawn by code, checked for a solution, and an AI solver then reached the exit using the route planner.'};
 }

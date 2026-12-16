@@ -1,23 +1,23 @@
-.liars-board { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--s24); padding: var(--s24); border: 1px solid var(--line); border-radius: var(--r-card, 16px); background: var(--paper, var(--cream)); }
-.liars-header .board-title { margin-block-end: var(--s4); }
-.liars-story { max-width: 70ch; color: var(--muted); line-height: 1.55; }
-.liars-layout { display: grid; gap: var(--s24); grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 900px) { .liars-layout { grid-template-columns: minmax(16rem, 1.1fr) minmax(0, 1fr); align-items: start; } }
-.liars-statements h4 { margin-block-end: var(--s8); }
-.liars-statements ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s8); }
-.liars-statements li { display: flex; gap: var(--s8); align-items: flex-start; min-height: var(--tap); padding: var(--s8) var(--s16); border-radius: var(--r-ctl, 8px); background: var(--oat); line-height: 1.4; }
-.liars-statements li.broken { box-shadow: inset 0 0 0 2px var(--error); }
-.liars-number { flex: none; min-width: 1.5rem; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
-.liars-panel { display: grid; gap: var(--s16); min-width: 0; padding: var(--s16); border-radius: var(--r-inner, 12px); background: var(--oat); }
-.liars-people { display: grid; gap: var(--s8); grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
-.liars-person { display: grid; gap: var(--s4); min-width: 0; }
-.liars-name { font-size: .875rem; font-weight: 500; color: var(--muted); }
-.liars-person select { width: 100%; min-height: var(--tap); padding: var(--s4) var(--s8); border-radius: var(--r-ctl, 8px); border: 1px solid var(--control-line); background: var(--paper, var(--cream)); font: inherit; color: inherit; }
-.liars-person.filled select { background: var(--mist); font-weight: 600; }
-.liars-count { margin: 0; font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.liars-actions { display: flex; flex-wrap: wrap; gap: var(--s8); }
-.liars-feedback { margin: 0; min-height: 1.5em; font-weight: 500; }
-.liars-hints, .liars-steps { display: grid; gap: var(--s8); padding-left: var(--s16); }
+.liars-board { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; padding: var(--s16); border: 1px solid var(--line); border-radius: var(--r-card, 16px); background: var(--paper, var(--cream)); }
+.liars-layout { display: grid; gap: var(--s16); max-width: 52rem; min-width: 0; }
+.liars-people { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.liars-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s8); align-items: center; border-radius: var(--r-ctl, 8px); border: 1px solid transparent; }
+.liars-person.near { background: var(--oat); }
+.liars-person.spot { background: var(--mist); box-shadow: inset 3px 0 0 var(--deep); }
+.liars-person.broken { border-color: var(--error); border-width: 2px; }
+.liars-board .liars-say { display: flex; justify-content: flex-start; width: 100%; align-items: baseline; gap: 12px; min-width: 0; min-height: 2.75rem; padding: 6px 12px; text-align: left; border: 0; background: transparent; font: inherit; font-size: .9375rem; line-height: 1.35; cursor: pointer; }
+.liars-name { flex: none; min-width: 3rem; font-weight: 600; }
+.liars-quote { min-width: 0; }
+.liars-type { display: flex; gap: var(--s4); padding: var(--s4); }
+.liars-type button { min-height: 2.5rem; min-width: 5.5rem; padding: 0 12px; border: 1px solid var(--control-line); background: var(--paper); font: 500 .875rem/1.2 var(--sans); cursor: pointer; }
+.liars-type button.on { background: var(--mist); border-color: var(--deep); border-width: 2px; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .liars-type button:hover:not(:disabled, .on) { border-color: var(--deep); } }
+.liars-hints { display: grid; gap: var(--s4); margin: 0; padding-left: var(--s16); font-size: .9375rem; line-height: 1.4; }
+.liars-steps { display: grid; gap: var(--s8); padding-left: var(--s16); }
 .liars-solution { display: grid; gap: var(--s8); grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
 .liars-solution div { display: grid; gap: var(--s4); padding: var(--s8) var(--s16); border-radius: var(--r-ctl, 8px); background: var(--oat); }
-@media (max-width: 600px) { .liars-board { padding: var(--s16); } }
+@media (max-width: 600px) {
+  .liars-person { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .liars-type { padding-block-start: 0; }
+  .liars-type button { flex: 1; min-width: 0; }
+}

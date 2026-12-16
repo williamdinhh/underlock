@@ -5,6 +5,20 @@ import {createDrift} from '../server/drift.ts';
 import {ModelBudget,ModelPool} from '../server/model.ts';
 import type {ModelTransport} from '../server/model.ts';
 import {Workshop} from '../server/workshop.ts';
+import {beforeEach} from 'node:test';
+import {processRecent} from '../server/variety.ts';
+import {assemblySeams} from '../server/assembly.ts';
+import {codeSeams} from '../server/deduction.ts';
+import {driftSeams} from '../server/drift.ts';
+
+// The server draws secret codes, tile orders and drift seeds itself. These tests need known secrets.
+beforeEach(() => {
+  processRecent.clear();
+  codeSeams.pickAnswer = () => '01234';
+  assemblySeams.pickOrder = () => [5,1,3,0,4,2];
+  driftSeams.pickSeed = () => '42';
+});
+
 
 test('each practice route is solvable and wins only with both beacons',()=>{
   const distances = driftLevels.map(board=>{
@@ -42,8 +56,9 @@ test('Switchback and Echo routes exercise their distinct rules before reaching t
   }
 });
 
+let driftTitles = 0;
 const movementTransport:ModelTransport = {model:'drift-fixture',async complete(request) {
-    if (!request.tools) return {message:{role:'assistant',content:JSON.stringify({title:'Northern Express',seed:42})}};
+    if (!request.tools) return {message:{role:'assistant',content:JSON.stringify({title:`Northern Express ${++driftTitles}`,seed:42})}};
     const clue = request.messages.findLast(message=>message.role==='tool');
     const board = JSON.parse(request.messages[1].content ?? '');
     assert.deepEqual(Object.keys(board).sort(),['rows','title','variant']);

@@ -22,7 +22,7 @@ export default defineConfig({
   },
   webServer: {
     command: process.env.UNDERLOCK_E2E_DEV === '1' ? 'npm run dev' : 'npm start',
-    env: { PORT: String(port), UNDERLOCK_OFFLINE: '1' },
+    env: { PORT: String(port), UNDERLOCK_OFFLINE: '1', UNDERLOCK_FIXED_PRACTICE: '1' },
     url: baseURL,
     timeout: 30_000,
     reuseExistingServer: false,

@@ -1,0 +1,204 @@
+{
+ "date": "2026-12-15",
+ "what": "Live yield after the repair loop and reviewer agent were added (all gates on: engine checker, independent verifier, consistency gate, blind solver, reviewer). A request counts when it ends with a published riddle.",
+ "models": {
+  "designer": "external/opus-5-5",
+  "solverAndReviewer": "external/sonnet-5-5"
+ },
+ "requests": 20,
+ "published": 19,
+ "publishedShare": 0.95,
+ "avgSecondsPerRequest": 53.7,
+ "totalCostUsd": 2.68,
+ "unpublished": [
+  {
+   "kind": "liars",
+   "diff": "master",
+   "reason": "These names and values were used in recent puzzles: Lan, Tuan, Chai. Use fresh ones from the required pools (at most 2 m"
+  }
+ ],
+ "rows": [
+  {
+   "kind": "logic",
+   "diff": "hard",
+   "ok": true,
+   "secs": 34.7,
+   "cost": 0.083,
+   "verified": "unique=true minimal=true clues=6",
+   "title": "The Bell-Ringers' Contraband"
+  },
+  {
+   "kind": "logic",
+   "diff": "hard",
+   "ok": true,
+   "secs": 44.3,
+   "cost": 0.103,
+   "verified": "unique=true minimal=true clues=9",
+   "title": "The Crate at Pier Nine"
+  },
+  {
+   "kind": "logic",
+   "diff": "hard",
+   "ok": true,
+   "secs": 46.4,
+   "cost": 0.112,
+   "verified": "unique=true minimal=true clues=7",
+   "title": "Whispers on the Terrace Benches"
+  },
+  {
+   "kind": "logic",
+   "diff": "hard",
+   "ok": true,
+   "secs": 52.7,
+   "cost": 0.113,
+   "verified": "unique=true minimal=true clues=9",
+   "title": "Parcels for the Polar Princess"
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "ok": true,
+   "secs": 43.9,
+   "cost": 0.106,
+   "verified": "unique=true minimal=true clues=12",
+   "title": "Many Happy Returns to Whom?"
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "ok": true,
+   "secs": 53.3,
+   "cost": 0.127,
+   "verified": "unique=true minimal=true clues=12",
+   "title": "The Smudged Map of the Saffron Lanes"
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "ok": true,
+   "secs": 53.5,
+   "cost": 0.128,
+   "verified": "unique=true minimal=true clues=10",
+   "title": "Sparks Over the Back Lot"
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "ok": true,
+   "secs": 54.5,
+   "cost": 0.125,
+   "verified": "unique=true minimal=true clues=11",
+   "title": "The Monkey-Proof Rehearsal"
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "ok": true,
+   "secs": 53.2,
+   "cost": 0.128,
+   "verified": "unique=true minimal=true clues=10",
+   "title": "Mischief Among the Painted Stalls"
+  },
+  {
+   "kind": "logic",
+   "diff": "expert",
+   "ok": true,
+   "secs": 57.4,
+   "cost": 0.137,
+   "verified": "unique=true minimal=true clues=11",
+   "title": "Lockers in the Dark Dome"
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "ok": true,
+   "secs": 65.9,
+   "cost": 0.156,
+   "verified": "unique=true minimal=true clues=13",
+   "title": "Static at the Penny Pier"
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "ok": true,
+   "secs": 79.4,
+   "cost": 0.215,
+   "verified": "unique=true minimal=true clues=13",
+   "title": "Stitches Under the Paper Moons"
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "ok": true,
+   "secs": 53.1,
+   "cost": 0.125,
+   "verified": "unique=true minimal=true clues=16",
+   "title": "The Galley Wager Beneath the Reef"
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "ok": true,
+   "secs": 60,
+   "cost": 0.143,
+   "verified": "unique=true minimal=true clues=15",
+   "title": "Crocus Threads and a Blackout"
+  },
+  {
+   "kind": "liars",
+   "diff": "expert",
+   "ok": true,
+   "secs": 22.5,
+   "cost": 0.051,
+   "verified": "unique=true people=5 statements=5",
+   "title": "The Marzipan Crown Collapse"
+  },
+  {
+   "kind": "liars",
+   "diff": "expert",
+   "ok": true,
+   "secs": 23,
+   "cost": 0.053,
+   "verified": "unique=true people=5 statements=5",
+   "title": "Pancakes on the Auction Block"
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "ok": true,
+   "secs": 110.8,
+   "cost": 0.316,
+   "verified": "unique=true minimal=true clues=14",
+   "title": "Contraband Behind the Painted Doors"
+  },
+  {
+   "kind": "logic",
+   "diff": "master",
+   "ok": true,
+   "secs": 86.9,
+   "cost": 0.222,
+   "verified": "unique=true minimal=true clues=14",
+   "title": "Call Signs on the Drifting Bazaar"
+  },
+  {
+   "kind": "liars",
+   "diff": "master",
+   "ok": true,
+   "secs": 33.8,
+   "cost": 0.094,
+   "verified": "unique=true people=6 statements=6",
+   "title": "The Banjo Stranger at the Kiln Hut"
+  },
+  {
+   "kind": "liars",
+   "diff": "master",
+   "ok": false,
+   "secs": 44.2,
+   "cost": 0.139,
+   "verified": "n/a",
+   "findings": [
+    "These names and values were used in recent puzzles: Lan, Tuan, Chai. Use fresh ones from the required pools (at most 2 may repeat)."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+.how-to-play { margin-block-start: var(--s16); padding-inline: var(--s16); border-radius: 12px; background: var(--oat); color: var(--ink); }
+.how-to-play summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s8); min-block-size: var(--tap); font-weight: 600; cursor: pointer; list-style: none; }
+.how-to-play summary::-webkit-details-marker { display: none; }
+.how-to-play summary > svg { transition: transform var(--motion); }
+.how-to-play[open] summary > svg { transform: rotate(180deg); }
+.how-to-body { padding-block-end: var(--s16); }
+.how-to-body p { margin: 0; padding: 0; color: var(--ink); }
+.how-to-body ul { margin: var(--s8) 0 0; padding-inline-start: var(--s24); display: grid; gap: var(--s4); }
+.how-to-body .how-to-extra { margin-block-start: var(--s8); }
+@media (prefers-reduced-motion: reduce) { .how-to-play summary > svg { transition: none; } }

@@ -3,6 +3,8 @@ import type { Scene } from '../shared/public.ts';
 import { BenchBoundary } from './bench-fallback.tsx';
 import { playGameSound, unlockGameAudio } from './game-audio.ts';
 import { Icon } from './icons.tsx';
+import { HowToPlayBody } from './how-to-play.tsx';
+import './how-to-play.css';
 
 const Bench = lazy(() => import('./bench.tsx'));
 
@@ -87,10 +89,11 @@ function PracticePuzzle({view,sound}: {view:'tabletop'|'first-person';sound:bool
   </section>;
 }
 
-export function Walkthrough({view,sound}: {view:'tabletop'|'first-person';sound:boolean}) {
+/** The machine's one "How to play": the template text (plus the designer's line when it passed the server check), then the practice gate. */
+export function Walkthrough({view,sound,extra}: {view:'tabletop'|'first-person';sound:boolean;extra?:string}) {
   const [open,setOpen] = useState(false);
   return <details className="pipeline walkthrough" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary><span><Icon name="hand"/> How to play</span><Icon name="chevron"/></summary>
-    {open && <PracticePuzzle view={view} sound={sound}/>}
+    {open && <><HowToPlayBody type="machine" extra={extra}/><PracticePuzzle view={view} sound={sound}/></>}
   </details>;
 }

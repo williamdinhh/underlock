@@ -58,7 +58,7 @@ button:disabled:not(.primary) { color: var(--muted); }
   .primary:hover:not(:disabled) { border-color: var(--ink); }
   .quiet:hover:not(:disabled), .icon-only:hover:not(:disabled) { background: var(--oat); }
   .setting-row button:hover:not(:disabled), .difficulty-buttons button:hover:not(:disabled), .number-grid-tools button:hover:not(:disabled) { border-color: var(--deep); }
-  .instrument-button:hover:not(:disabled, [aria-disabled="true"], .selected), .quiz-choices button:hover:not([aria-pressed="true"]),
+  .instrument-button:hover:not(:disabled, [aria-disabled="true"], .selected), .quiz-choices button:hover:not([aria-pressed="true"], :disabled),
   .challenge-format-grid button:hover:not(:disabled) { border-color: var(--deep); }
 }
 
@@ -120,12 +120,15 @@ button:disabled:not(.primary) { color: var(--muted); }
 .dialog-inner { padding: var(--s24); }
 .dialog-heading { margin-block-end: var(--s16); }
 .dialog-error { border-radius: var(--r-ctl); }
-.quiz-choices { gap: var(--s8); margin-block-start: var(--s16); }
-.quiz-choices button { padding: var(--s8) var(--s16); border: 1px solid var(--control-line); background: var(--paper); border-radius: var(--r-ctl); }
+.quiz-choices button { background: var(--paper); border-radius: var(--r-ctl); }
 .quiz-choices button[aria-pressed="true"] { background: var(--gold); border-color: transparent; color: var(--ink); }
-.quiz-choices button > span > span, .quiz-choices button[aria-pressed="true"] > span > span { font-size: .875rem; color: var(--muted); }
-.quiz-choices button[aria-pressed="true"] > span > span { color: var(--ink); }
-.quiz-progress { margin-block-start: var(--s16); }
+.quiz-choices button:disabled { color: var(--ink); }
+.quiz-choices button[aria-pressed="true"]:disabled { background: var(--gold); }
+.quiz-choices button.is-answer { border: 2px solid var(--deep); }
+.quiz-count { font: 500 .875rem/1.25rem var(--sans); color: var(--muted); }
+.quiz-result { margin: 0; }
+.quiz-change { display: inline; min-block-size: 0; min-inline-size: 0; padding: 0; text-decoration: underline; }
+.quiz-change-fields { margin-block-start: var(--s8); }
 .completion-mark { inline-size: 32px; block-size: 32px; }
 .error-alert { background: var(--paper); border-radius: var(--r-inner); }
 
@@ -159,6 +162,7 @@ button:disabled:not(.primary) { color: var(--muted); }
 }
 .challenge-format-grid button strong { font-weight: 600; }
 .challenge-format-grid button span, .challenge-format-grid button small { font-size: .875rem; line-height: 1.43; color: var(--muted); font-weight: 400; }
+.challenge-format-grid button:not(:disabled) span:first-of-type { color: var(--ink); }
 .challenge-format-grid button:disabled { background: var(--oat); }
 .challenge-format-grid button:disabled strong { color: var(--muted); }
 .challenge-generation { border-radius: var(--r-ctl); background: var(--oat); }
@@ -173,7 +177,12 @@ button:disabled:not(.primary) { color: var(--muted); }
 
 /* ---------- Boards: flat, functional colour only ---------- */
 .code-board { background: var(--deep); color: var(--cream); border: 0; border-radius: var(--r-card); box-shadow: none; }
-.code-board :is(.code-clue-number, .challenge-check, .challenge-label, .challenge-help) { color: var(--cream); }
+.code-board, .code-board :is(.code-clue-number, .challenge-check, .challenge-label, .challenge-help, .board-source, .board-title span, .challenge-marks legend, .challenge-answer, .challenge-evidence, .micro, .code-table th, small, p, li, h2, h3, h4, strong) { color: var(--cream); }
+.code-board :focus-visible { outline-color: var(--cream); }
+.code-board .challenge-marks :focus-visible { outline-color: var(--deep); }
+.code-board .hint-panel, .code-board .coach-panel, .code-board .deduction-walkthrough { color: var(--ink); }
+.code-board .hint-panel :is(p, li, small, strong, h3, h4, span), .code-board .coach-panel :is(p, li, small, strong, h3, h4, span), .code-board .deduction-walkthrough :is(p, li, small, strong, h3, h4, span, th, td) { color: inherit; }
+::placeholder { color: var(--muted); opacity: 1; }
 .code-lock { padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; }
 .code-lock span, .code-variant-1 .code-lock span, .code-variant-2 .code-lock span { width: 36px; height: 48px; border-radius: var(--r-ctl); border: 1px solid var(--mist); background: none; font: 600 1.25rem var(--sans); font-variant-numeric: tabular-nums; }
 .code-table thead th { font-weight: 500; font-size: .875rem; }
@@ -224,3 +233,9 @@ button:disabled:not(.primary) { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { button:not(:disabled, [aria-disabled="true"]):active { transform: none; } }
 @media (forced-colors: active) { .instrument-button.selected, .quiz-choices button[aria-pressed="true"] { border: 2px solid Highlight; } }
 .dialog-inner > .quiet { padding-inline: 0; }
+
+/* Programmatic focus on headings and landmarks is for screen readers; it must not draw a ring. Real controls keep theirs. */
+:is(h1, h2, h3, h4, main, section, div)[tabindex="-1"]:focus, :is(h1, h2, h3, h4, main, section, div)[tabindex="-1"]:focus-visible { outline: none; }
+
+.origin-line { color: var(--muted); font-size: .875rem; line-height: 1.43; margin: 0; }
+.workspace-heading .specimen { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; }

@@ -6,6 +6,10 @@ import {checkLogicDraft,createLogic,parseModelJson,isSolved,logicHint,publicBoar
 import type {LogicPuzzle} from '../server/logic.ts';
 import {ModelBudget,ModelPool} from '../server/model.ts';
 import type {ModelRequest,ModelResponse,ModelTransport} from '../server/model.ts';
+import {beforeEach} from 'node:test';
+import {processRecent} from '../server/variety.ts';
+beforeEach(() => processRecent.clear());
+
 
 const hard = logicBank[0]!.puzzle;
 
@@ -56,7 +60,7 @@ test('grid checks name the clues a partial grid breaks and hints get more specif
   [swapped[0]![0],swapped[0]![1]] = [swapped[0]![1]!,swapped[0]![0]!];
   assert.ok(!isSolved(hard,swapped));
   assert.ok(violatedClues(hard,swapped).length > 0);
-  assert.match(logicHint(hard,empty,1),/Start with clue/);
+  assert.match(logicHint(hard,empty,1),/Start with clue|Look for the clue/);
   assert.match(logicHint(hard,empty,2),/belongs in tower \d/);
   assert.match(logicHint(hard,empty,3),/Tower \d holds:/);
   assert.match(logicHint(hard,swapped,1),/cannot be true/);
@@ -124,7 +128,7 @@ test('practice riddles play end to end through the workshop with gated walkthrou
   assert.throws(() => workshop.guessLogic(id,board.id!,[[0,0,0,0],[0,1,2,3],[0,1,2,3]]),/at most once/);
   const first = workshop.guessLogic(id,board.id!,empty);
   assert.equal(first.matched,false);
-  assert.match(workshop.hintLogic(id,board.id!,empty).text,/Start with clue/);
+  assert.match(workshop.hintLogic(id,board.id!,empty).text,/Start with clue|Look for the clue/);
   const reveal = workshop.revealLogic(id,board.id!);
   const check = workshop.guessLogic(id,board.id!,reveal.grid);
   assert.equal(check.matched,true);
@@ -141,4 +145,110 @@ test('model JSON parsing tolerates fences and surrounding prose but rejects trun
   assert.deepEqual(parseModelJson('Here is the riddle:\n' + JSON.stringify(object) + '\nHope that helps!'),object);
   assert.throws(() => parseModelJson('{"title":"cut off","n":[1,'));
   assert.throws(() => parseModelJson(''));
+});
+
+const NO_CHECKS = {status:429,message:'No checks left. Use a hint or open the walkthrough.'};
+const wrongGrid = (puzzle:LogicPuzzle) => {
+  const grid = puzzle.solution.map(row => [...row]);
+  [grid[0]![0],grid[0]![1]] = [grid[0]![1]!,grid[0]![0]!];
+  return grid;
+};
+/** Practice riddles are served in random order, so draw until the wanted one comes up. */
+function practiceAt(workshop:Workshop,id:string,index:number) {
+  const wanted = logicBank[index]!;
+  for (let i = 0;i < 200;i++) {
+    const board = workshop.practiceLogic(id).logic!;
+    if (index === logicBank.length - 1 && wanted.difficulty !== 'hard' && wanted.difficulty !== 'expert') {
+      if (board.difficulty === wanted.difficulty) return board;
+    } else if (board.title === wanted.puzzle.title && board.difficulty === wanted.difficulty) return board;
+  }
+  throw new Error('wanted practice riddle never came up');
+}
+
+test('hard keeps per-clue detail and unlimited checks', () => {
+  const workshop = new Workshop();
+  const {id} = workshop.session();
+  const board = practiceAt(workshop,id,0);
+  assert.equal(board.difficulty,'hard');
+  for (let i = 0;i < 20;i++) {
+    const result = workshop.guessLogic(id,board.id!,wrongGrid(hard));
+    assert.ok(Array.isArray(result.violated) && result.violated.length > 0);
+    assert.equal(result.checksLeft,undefined);
+    assert.equal(result.brokenCount,undefined);
+  }
+});
+
+test('expert reveals only how many clues are broken and allows exactly 12 checks', () => {
+  const workshop = new Workshop();
+  const {id} = workshop.session();
+  const board = practiceAt(workshop,id,2);
+  assert.equal(board.difficulty,'expert');
+  const puzzle = logicBank[2]!.puzzle;
+  const seen:string[] = [];
+  assert.throws(() => workshop.revealLogic(id,board.id!),{status:409});
+  for (let i = 0;i < 12;i++) {
+    const result = workshop.guessLogic(id,board.id!,wrongGrid(puzzle));
+    seen.push(JSON.stringify(result));
+    assert.equal(result.matched,false);
+    assert.ok(typeof result.brokenCount === 'number' && result.brokenCount > 0);
+    assert.equal(result.checksLeft,11 - i);
+    assert.equal(result.attempts,i + 1);
+  }
+  assert.ok(!seen.some(text => /violated|contradicted/.test(text)));
+  assert.throws(() => workshop.guessLogic(id,board.id!,wrongGrid(puzzle)),NO_CHECKS);
+  const reveal = workshop.revealLogic(id,board.id!);
+  assert.equal(reveal.walkthrough.kind,'logic');
+  assert.ok(reveal.walkthrough.steps.length > 1);
+  assert.ok(!/"rule"|"solution"/.test(JSON.stringify(reveal)));
+});
+
+test('master reveals only matched, allows exactly 5 checks, and no sequence of guesses and hints leaks clue numbers', () => {
+  const bank = logicBank as unknown as {difficulty:string;puzzle:LogicPuzzle}[];
+  bank.push({difficulty:'master',puzzle:bank[2]!.puzzle});
+  try {
+    const workshop = new Workshop();
+    const {id} = workshop.session();
+    const board = practiceAt(workshop,id,bank.length - 1);
+    assert.equal(board.difficulty,'master');
+    const puzzle = bank[2]!.puzzle;
+    const responses:unknown[] = [];
+    // Hints do not act as a checker: level 1 names no clue even for a grid that breaks one.
+    const hint = workshop.hintLogic(id,board.id!,wrongGrid(puzzle));
+    responses.push(hint);
+    assert.doesNotMatch(hint.text,/[Cc]lue \d|cannot be true/);
+    assert.match(hint.text,/Look for the clue/);
+    for (let i = 0;i < 5;i++) {
+      const result = workshop.guessLogic(id,board.id!,i % 2 ? wrongGrid(puzzle) : puzzle.categories.map(c => c.values.map(() => -1)));
+      responses.push(result);
+      assert.deepEqual(Object.keys(result).sort(),['attempts','checksLeft','matched']);
+      assert.equal(result.checksLeft,4 - i);
+    }
+    assert.throws(() => workshop.guessLogic(id,board.id!,wrongGrid(puzzle)),NO_CHECKS);
+    responses.push(workshop.hintLogic(id,board.id!,wrongGrid(puzzle)),workshop.hintLogic(id,board.id!,wrongGrid(puzzle)));
+    const text = JSON.stringify(responses);
+    assert.ok(!/violated|contradicted|brokenCount/.test(text));
+    assert.equal(workshop.revealLogic(id,board.id!).walkthrough.kind,'logic');
+  } finally {bank.pop();}
+});
+
+test('published riddles never list values in solution order, so picking options as shown cannot win', () => {
+  const base = draftOf(hard);
+  // Worst case: the designer lists every category's values exactly in position order.
+  const ordered = {...base,categories:base.categories.map((category,c) => ({name:category.name,values:hard.solution[c]!.map(v => category.values[v]!)}))};
+  let identityWins = 0;
+  for (let run = 0;run < 30;run++) {
+    const checked = checkLogicDraft(ordered,{...shapeFor('hard'),minClues:4,minKinds:3});
+    assert.ok(checked.ok);
+    if (!checked.ok) return;
+    const puzzle = checked.puzzle;
+    const identity = puzzle.categories.map(category => category.values.map((_,i) => i));
+    if (isSolved(puzzle,identity)) identityWins++;
+    // The riddle itself is unchanged: every value is still in the same position and the clues still have one solution.
+    assert.equal(solveLogic(puzzle.categories,puzzle.clues.map(clue => clue.rule),3).length,1);
+    puzzle.categories.forEach((category,c) => category.values.forEach((name,v) => {
+      const original = base.solution.findIndex(row => row[c] === name);
+      assert.equal(puzzle.solution[c]!.indexOf(v),original,`${name} moved`);
+    }));
+  }
+  assert.ok(identityWins <= 1,`the identity grid solved ${identityWins} of 30 shuffled riddles`);
 });

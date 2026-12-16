@@ -1,30 +1,30 @@
-.logic-board { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--s24); padding: var(--s24); border: 1px solid var(--line); border-radius: var(--r-card, 16px); background: var(--paper, var(--cream)); }
-.logic-header .board-title { margin-block-end: var(--s4); }
-.logic-story { max-width: 70ch; color: var(--muted); line-height: 1.55; }
-.logic-layout { display: grid; gap: var(--s24); grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 900px) { .logic-layout { grid-template-columns: minmax(16rem, .8fr) minmax(0, 1.5fr); align-items: start; } }
-.logic-clues h4, .logic-solution + h4 { margin-block-end: var(--s8); }
-.logic-clues ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s8); }
-.logic-board .logic-clues li button { display: flex; justify-content: flex-start; align-items: flex-start; gap: var(--s8); width: 100%; min-height: var(--tap); text-align: left; padding: var(--s8) var(--s16); border-radius: var(--r-ctl, 8px); border: 1px solid transparent; background: var(--oat); font: inherit; line-height: 1.45; cursor: pointer; }
-.logic-clue-number { flex: none; min-width: 1.5rem; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
-.logic-clues li.struck button { opacity: .5; text-decoration: line-through; }
-.logic-board .logic-clues li.broken button { border-color: var(--error); border-width: 2px; opacity: 1; text-decoration: none; }
-.logic-grid-wrap { display: grid; gap: var(--s16); min-width: 0; padding: var(--s16); border-radius: var(--r-inner, 12px); background: var(--oat); }
-.logic-grid { position: relative; display: grid; gap: var(--s8); overflow-x: auto; padding: var(--s4); scrollbar-width: thin; }
+.logic-board { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; padding: var(--s16); border: 1px solid var(--line); border-radius: var(--r-card, 16px); background: var(--paper, var(--cream)); }
+.logic-layout { display: grid; gap: var(--s16); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .logic-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 36rem); gap: var(--s24); } }
+.logic-clues ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.logic-board .logic-clues li button { display: flex; justify-content: flex-start; align-items: flex-start; gap: var(--s8); width: 100%; min-height: 2.5rem; text-align: left; padding: 6px 12px; border-radius: var(--r-ctl, 8px); border: 1px solid transparent; background: transparent; font: inherit; font-size: .9375rem; line-height: 1.35; cursor: pointer; }
+.logic-clue-number { flex: none; min-width: 1.25rem; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.logic-clues li.spot button { background: var(--mist); box-shadow: inset 3px 0 0 var(--deep); font-weight: 600; }
+.logic-board .logic-clues li.broken button { border-color: var(--error); border-width: 2px; }
+@media (hover: hover) and (pointer: fine) { .logic-board .logic-clues li:not(.spot) button:hover { background: var(--oat); } }
+.logic-play { display: grid; gap: var(--s16); min-width: 0; }
+.logic-grid { display: grid; gap: var(--s8); grid-template-columns: 5rem repeat(var(--n), minmax(0, 1fr)); align-items: center; }
 .logic-row { display: contents; }
-.logic-position, .logic-category { font-size: .875rem; font-weight: 500; color: var(--muted); align-self: center; }
+.logic-position, .logic-category { font-size: .875rem; font-weight: 500; color: var(--muted); }
 .logic-position { text-align: center; }
-.logic-cell { position: relative; display: block; min-width: 0; }
-.logic-cell select { width: 100%; min-height: var(--tap); padding: var(--s4) var(--s8); border-radius: var(--r-ctl, 8px); border: 1px solid var(--control-line); background: var(--paper, var(--cream)); font: inherit; font-size: .875rem; color: inherit; }
-.logic-cell.filled select { background: var(--mist); font-weight: 600; }
-.logic-progress { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.logic-progress span { display: block; height: 100%; border-radius: inherit; background: var(--deep); transition: width 200ms ease-out; }
-.logic-count { margin: 0; font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.logic-actions { display: flex; flex-wrap: wrap; gap: var(--s8); }
-.logic-feedback { margin: 0; min-height: 1.5em; font-weight: 500; }
-.logic-hints { display: grid; gap: var(--s8); padding-left: var(--s16); }
+.logic-row.dim .logic-category { color: var(--muted); font-weight: 400; }
+.logic-row.dim .pick-cell { border-color: var(--control-line); border-style: dashed; color: var(--muted); background: var(--paper); }
+.logic-row.dim .pick.filled .pick-cell { background: var(--oat); font-weight: 500; }
+.logic-grid .pick.hit .pick-cell { border-color: var(--deep); border-width: 2px; }
+.logic-hints { display: grid; gap: var(--s4); margin: 0; padding-left: var(--s16); font-size: .9375rem; line-height: 1.4; }
 .logic-solution { display: grid; gap: var(--s8); grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
 .logic-solution div { display: grid; gap: var(--s4); padding: var(--s8) var(--s16); border-radius: var(--r-ctl, 8px); background: var(--oat); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 600px) { .logic-board { padding: var(--s16); } }
-@media (prefers-reduced-motion: reduce) { .logic-progress span { transition: none; } }
+@media (max-width: 600px) {
+  .logic-grid { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--s4); }
+  .logic-corner { display: none; }
+  .logic-category { grid-column: 1 / -1; margin-block-start: var(--s4); }
+  .logic-position { font-size: .75rem; }
+  .pick-cell { font-size: .8125rem; padding: 2px; }
+}
+.logic-clues li.spot .logic-clue-number { color: var(--ink); }

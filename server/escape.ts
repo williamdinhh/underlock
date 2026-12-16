@@ -1,7 +1,12 @@
+import {randomInt} from 'node:crypto';
 import type {AssemblyBoard, ChallengeStep} from '../shared/challenge.ts';
+import {avoidFrom,drawIngredients,processRecent} from './variety.ts';
 import {checkCandidateDraft,playtest} from './agents.ts';
 import type {AgentContext} from './agents.ts';
 import {createAssembly} from './assembly.ts';
+import type {Rule} from './assembly.ts';
+import {diffRoles} from './provenance.ts';
+import type {Roles} from './provenance.ts';
 import type {PuzzleSpec,RuleNode} from './schema.ts';
 
 type ExitPattern = 'alternate'|'return'|'hold';
@@ -36,23 +41,29 @@ function compileExit(title:string,pattern:ExitPattern):PuzzleSpec {
   };
 }
 
+/** Test seam: the passage pattern is drawn here, never chosen by the model. */
+export const escapeSeams:{pickPattern:()=>ExitPattern} = {pickPattern:() => (['alternate','return','hold'] as const)[randomInt(3)]!};
+
 /** Generate and blind-verify the mechanical exit shared by escape experiences. */
 export async function createEscapeMachine(context:AgentContext,excludedSignatures?:ReadonlySet<string>):Promise<{
-  spec?:PuzzleSpec;actions?:number;steps:ChallengeStep[];summary:string;
+  spec?:PuzzleSpec;actions?:number;steps:ChallengeStep[];summary:string;/** Model calls made for this station alone. */roles?:Roles;
 }> {
+  const rolesBefore = context.budget.roles;
   let title:string|undefined, pattern:ExitPattern|undefined;
   try {
-    const response=await context.pool.complete(context.transport,{messages:[
-      {role:'system',content:'Design a mechanical escape exit. Return only JSON: {"title":"short evocative title","pattern":"alternate", "return", or "hold"}. Choose one pattern and give a title with no instructions.'},
-      {role:'user',content:'Create one routing machine seed.'},
-    ],maxTokens:160},context.budget);
+    const ing=drawIngredients(3,0);
+    const avoid=avoidFrom(processRecent);
+    const response=await context.pool.complete(context.transport,{role:'themer',messages:[
+      {role:'system',content:'Design a mechanical escape exit. Return only JSON: {"title":"short evocative title"}. The passage pattern is chosen elsewhere. Do not include instructions.'},
+      {role:'user',content:`Create one routing machine title.\nREQUIRED: set it in ${ing.setting}; work in one of these nouns: ${ing.nouns.join(', ')}.${avoid.titles.length ? ` Do not reuse these titles: ${avoid.titles.slice(-10).join('; ')}.` : ''}`},
+    ],maxTokens:160,temperature:1},context.budget);
     const raw=response.message.content?.trim() ?? '';
     if (Buffer.byteLength(raw)>2000) throw Error('oversized');
     const value:unknown=JSON.parse(/^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(raw)?.[1] ?? raw);
     if (value && typeof value==='object' && !Array.isArray(value)) {
       const seed=value as Record<string,unknown>;
-      if (typeof seed.title==='string' && seed.title.trim().length>0 && seed.title.length<=60 && !/[\p{Cc}\p{Cf}]/u.test(seed.title) && (seed.pattern==='alternate' || seed.pattern==='return' || seed.pattern==='hold')) {
-        title=seed.title.trim();pattern=seed.pattern;
+      if (typeof seed.title==='string' && seed.title.trim().length>0 && seed.title.length<=60 && !/[\p{Cc}\p{Cf}]/u.test(seed.title) && !avoid.titles.includes(seed.title.trim().toLowerCase())) {
+        title=seed.title.trim();pattern=escapeSeams.pickPattern();
       }
     }
   } catch { /* Invalid seeds and unavailable models cannot produce a station. */ }
@@ -65,19 +76,25 @@ export async function createEscapeMachine(context:AgentContext,excludedSignature
   const steps:ChallengeStep[]=[];
   const tested=await playtest(context,checked.checked.spec,undefined,(label,game)=>steps.push({label,game,observation:game.observation.message}));
   if (!tested.passed || context.budget.signal.aborted) return {steps:[],summary:'The final station could not be verified by a blind playtest.'};
-  return {spec:checked.checked.spec,actions:tested.actions,steps,summary:'The final station passed a blind playtest.'};
+  processRecent.remember(title,[]);
+  return {spec:checked.checked.spec,actions:tested.actions,steps,roles:diffRoles(rolesBefore,context.budget.roles),summary:'The final station is a fixed template and an AI solver played it blind.'};
 }
 
 /** Create two individually verified stations. The caller controls progression between them. */
 export async function createEscape(context:AgentContext,excludedSignatures?:ReadonlySet<string>):Promise<{
   board?:AssemblyBoard;
   solution?:string[];
+  rules?:Rule[];
   steps:ChallengeStep[];
   summary:string;
   machine?:PuzzleSpec;
   machineSteps?:ChallengeStep[];
+  /** Model calls for the tile station and for the exit machine, kept apart so each is labelled for what it was. */
+  assemblyRoles?:Roles;
+  machineRoles?:Roles;
 }> {
   const assembly = await createAssembly(context,'master');
+  const assemblyRoles = context.budget.roles;
   if (!assembly.board || !assembly.solution || context.budget.signal.aborted) {
     return {steps:[],summary:'The assembly station could not be verified.'};
   }
@@ -85,8 +102,8 @@ export async function createEscape(context:AgentContext,excludedSignatures?:Read
   const machine = await createEscapeMachine(context,excludedSignatures);
   if (!machine.spec) return {steps:[],summary:machine.summary};
   return {
-    board:assembly.board,solution:assembly.solution,steps:assembly.steps,
-    machine:machine.spec,machineSteps:machine.steps,
-    summary:'Both stations passed independent blind playtests. Complete the assembly to open the mechanical exit station.',
+    board:assembly.board,solution:assembly.solution,rules:assembly.rules,steps:assembly.steps,
+    machine:machine.spec,machineSteps:machine.steps,assemblyRoles,machineRoles:machine.roles ?? {},
+    summary:'The tile station was drawn by code and solved by an AI solver with its filter tool. The exit machine is a fixed template and an AI solver played it blind. Complete the assembly to open it.',
   };
 }
